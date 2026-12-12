@@ -1,0 +1,4 @@
+#autostart 10
+10 .txt2bas -a tokens.txt tokens.bas
+20 .txt2bas -a tokens2.txt tokens2.bas
+30 STOP

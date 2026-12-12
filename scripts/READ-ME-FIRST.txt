@@ -1,0 +1,28 @@
+Joshua @VERSION@ - speech for the ZX Spectrum Next through its Raspberry Pi.
+
+This download has three folders and the licence files.
+
+joshua\
+  The folder for the Next. Copy this folder, not the one around it, to the
+  Next's SD card, for example as C:/joshua. Then follow "Install" in
+  docs\user-guide.md. The folder joshua\examples holds example programs
+  ready to run once Joshua is installed: see "Examples" in
+  docs\user-guide.md.
+
+docs\
+  The user guide (user-guide.md), the reference (reference.md), the speech
+  library (library.md) and the link protocol (protocol.md). Read them on a
+  PC. Speech ROMs, more Pico languages and Talkie words are not in the
+  download: see "Speech ROMs" in docs\user-guide.md. Every option, engine
+  and message is in docs\reference.md.
+
+dev\
+  For your own programs: the speech library, its examples, the protocol
+  constants and the Talkie-to-.lpc converter (scripts\lpc-from-talkie.py).
+  See docs\library.md.
+
+LICENSE-MIT, LICENSE-GPL3, LICENSING.md
+  The licences. LICENSING.md says which applies to each part. The source of
+  the Pi programs is joshua-pi-@VERSION@-src.tar.gz on the same release page.
+
+Source and issues: https://github.com/absent42/Joshua

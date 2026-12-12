@@ -1,0 +1,40 @@
+10 REM after a soft reset: results to /ram/joshua-b2.log on the Pi
+20 LET r$="7F="+STR$ (REG 127)+" A0="+STR$ (REG $A0)+" A2="+STR$ (REG $A2)
+30 LET c$="-i": GO SUB 900: LET r$=r$+" i="+e$+" A2b="+STR$ (REG $A2)
+40 LET h$="-c rm -f /ram/k* /ram/c0 /ram/c1"
+45 .$ p3 h$
+50 FOR j=1 TO 2: LET n=21: IF j=2 THEN LET n=3
+60 LET s$="touch /ram/k"+STR$ n+"a"+CHR$ n+"touch /ram/k"+STR$ n+"b"+CHR$ 10: GO SUB 800: PAUSE 50
+70 NEXT j
+80 LET s$="joshua link"+CHR$ 10: GO SUB 800: PAUSE 50
+90 LET c$="-q": GO SUB 900: LET r$=r$+" stale="+e$
+100 FOR j=0 TO 1
+110 LET h$="-c (sleep 5; timeout 20 gpioset -c gpiochip0 17=1; gpioget -c gpiochip0 17) >/dev/null 2>&1 &"
+115 .$ p3 h$
+120 CLS : PRINT "CTS test ";j+1;" of 2: 40 s, do not press keys": PAUSE 500
+130 OUT $153B,$40: LET f=IN $163B: OUT $163B,$38
+140 LET s$="touch /ram/c"+STR$ j+CHR$ 10: FOR i=1 TO LEN s$: OUT $133B,CODE s$(i): NEXT i
+150 LET s=IN $133B: LET a=INT (s/16)-2*INT (s/32)
+160 IF j=1 THEN OUT $163B,$B8: OUT $163B,$38
+170 LET s=IN $133B: LET b=INT (s/16)-2*INT (s/32)
+180 OUT $153B,0: LET r$=r$+" cts"+STR$ j+"="+STR$ a+"/"+STR$ b: PAUSE 1250
+190 OUT $153B,$40: OUT $163B,f: OUT $153B,0
+200 NEXT j
+210 LET t$="": FOR i=1 TO 5: LET t$=t$+"The quick brown fox jumps over the lazy dog. ": NEXT i: LET c$="-V 0 -q "+t$
+220 FOR j=1 TO 2: LET w=$38: IF j=2 THEN LET w=$18
+230 OUT $153B,$40: OUT $163B,w: OUT $153B,0: LET k=0
+240 FOR i=1 TO 20: GO SUB 900: IF e$<>"ok" THEN LET k=k+1
+250 NEXT i: LET r$=r$+" fail"+STR$ j+"="+STR$ k: NEXT j
+260 OUT $153B,$40: OUT $163B,$38: OUT $153B,0
+270 RUN AT 3: ON ERROR GO TO 290
+280 TIME: .speak -z
+290 LET b=TIME: ON ERROR
+300 LET c$="-q": FOR i=1 TO 3: TIME: GO SUB 900: LET r$=r$+" t"+STR$ i+"="+STR$ (TIME-b): NEXT i
+310 LET h$="-c echo "+r$+" >/ram/joshua-b2.log"
+315 .$ p3 h$
+320 CLS : PRINT r$: PRINT "b2 done": STOP
+800 OUT $153B,$40: FOR i=1 TO LEN s$: OUT $133B,CODE s$(i): NEXT i: OUT $153B,0: RETURN
+900 CLS : LET e$="ok": ON ERROR LET e$="ERR": GO TO 920
+910 .$ speak c$
+920 ON ERROR
+930 RETURN

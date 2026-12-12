@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Does .p3 keep the memory page it takes for each run? Counts the free 16K banks
+# (takes every one, then gives them all back), runs .p3 -q ten times, counts again.
+# tests/board/owed-card.ps1 stages it as pleak.bas.
+#autostart 10
+10 CLS : PRINT "Page leak check": PRINT
+20 GO SUB 100: LET a=n: PRINT "free banks before: ";a
+30 IF n=0 THEN PRINT "count failed: ";e$: STOP
+40 FOR i=1 TO 10
+50 .p3 -q
+60 NEXT i
+70 GO SUB 100: PRINT "free banks after: ";n
+80 PRINT "lost: ";a-n
+90 STOP
+100 LET n=0: LET e$="": DIM b(200): ON ERROR LET e$=ERROR$: GO TO 130
+110 BANK NEW c
+120 LET n=n+1: LET b(n)=c: IF n<200 THEN GO TO 110
+130 ON ERROR
+140 IF n=0 THEN RETURN
+150 FOR k=1 TO n: BANK b(k) CLEAR: NEXT k
+160 RETURN

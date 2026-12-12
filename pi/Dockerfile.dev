@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+FROM alpine:3.23
+RUN apk add --no-cache build-base cmake alsa-lib-dev linux-headers python3 py3-pytest bash zip unzip

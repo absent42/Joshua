@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: MIT
+# Installer probe for the ZX Spectrum Next and AlpineNext. Plain-text NextBASIC:
+# scripts/nextbas.py makes probe.bas from it (tests/board/probe-card.ps1 builds
+# and stages it). Started with ENTER on probe.bas in the Browser. Each result is
+# a record "name=value" ended by CHR$ 30 in l$; l$ is saved to probe1.dat,
+# probe2.dat ... in the starting folder, each save holding all records so far.
+# tests/board/probe_read.py reads the last one.
+#autostart 10
+10 RUN AT 3: CLS : PRINT "Joshua installer probe": PRINT "Press no key until it ends.": PRINT
+# .p3 -a (v3.06) receives the reply into memory from 0xA000: y() is unused space
+# from here to 0xB000, so no variable lies there.
+12 DIM y(1+INT ((45056-PEEK 23641-256*PEEK 23642)/5))
+20 LET l$="": LET k=0: LET e$="": LET s$="": LET m$="": LET d$=""
+30 ; w$ = the starting folder with its drive, ending in /
+40 DIM c$(300): ON ERROR LET e$="E "+ERROR$: CLOSE #4: GO TO 60
+50 CLOSE #4: OPEN #4,"v>c$": PWD #4: CLOSE #4
+60 ON ERROR
+70 LET d$=c$: GO SUB 9500: LET w$=d$
+80 IF LEN w$<3 THEN PRINT "Cannot read the folder": PRINT e$: PRINT "Press any key.": PAUSE 0: GO TO 9999
+90 IF w$(LEN w$)<>"/" THEN LET w$=w$+"/"
+100 LET m$="w": LET d$=w$: GO SUB 9000
+110 LET m$="pwderr": LET d$=e$: GO SUB 9000
+120 LET v=PEEK 23692: LET m$="scr0": LET d$=STR$ v: GO SUB 9000
+130 LET v=REG 5: LET m$="nr5": LET d$=STR$ v: GO SUB 9000
+140 GO SUB 9100
+340 ; the Pi
+350 LET r=REG 127: REG 127,0
+360 .p3 -q
+370 LET v=REG 127: LET m$="q": LET d$=STR$ v: GO SUB 9000
+380 IF v<1 THEN REG 127,r: GO SUB 9100: PRINT "Pi not found. Wait 90 s after": PRINT "power-on, then run this again.": PRINT "Press any key.": PAUSE 0: GO TO 9999
+390 LET s$=""
+400 .p3 -a s$ /opt/nextpi/bin/joshua version
+410 LET m$="ver": LET d$=s$: GO SUB 9000
+420 ; the two test files to the root of C:, where .p3 reads them
+430 LET a$=w$+"p24.bin": LET z$="c:/jp24.bin": LET e$=""
+440 ON ERROR GO TO 460
+450 ERASE z$
+460 ON ERROR LET e$="E "+ERROR$: GO TO 480
+470 COPY a$ TO z$
+480 ON ERROR
+490 LET v=PEEK 23692: LET m$="copy24": LET d$=e$: GO SUB 9000
+500 LET m$="scrcopy": LET d$=STR$ v: GO SUB 9000
+510 LET a$=w$+"p2k.bin": LET z$="c:/jp2k.bin": LET e$=""
+520 ON ERROR GO TO 540
+530 ERASE z$
+540 ON ERROR LET e$="E "+ERROR$: GO TO 560
+550 COPY a$ TO z$
+560 ON ERROR
+570 LET m$="copy2k": LET d$=e$: GO SUB 9000
+580 GO SUB 9100
+590 ; 24-byte sends: p frames between the send and the next .p3 command
+600 FOR t=1 TO 5: LET p=(t-1)*50
+610 .p3 -a s$ rm -f /ram/jp24.bin
+620 .p3 /jp24.bin
+630 IF p>0 THEN PAUSE p
+640 LET s$=""
+650 .p3 -a s$ md5sum /ram/jp24.bin
+660 LET m$="a24p"+STR$ p: LET d$=s$: GO SUB 9000
+670 PAUSE 150
+680 NEXT t
+690 GO SUB 9100
+700 ; 2048-byte sends
+710 FOR t=1 TO 5: LET p=(t-1)*50
+720 .p3 -a s$ rm -f /ram/jp2k.bin
+730 .p3 /jp2k.bin
+740 IF p>0 THEN PAUSE p
+750 LET s$=""
+760 .p3 -a s$ md5sum /ram/jp2k.bin
+770 LET m$="a2kp"+STR$ p: LET d$=s$: GO SUB 9000
+780 PAUSE 150
+790 NEXT t
+800 GO SUB 9100
+810 ; the folder after the sends
+820 DIM c$(300): LET e$="": ON ERROR LET e$="E "+ERROR$: CLOSE #4: GO TO 840
+830 CLOSE #4: OPEN #4,"v>c$": PWD #4: CLOSE #4
+840 ON ERROR
+850 LET d$=c$: GO SUB 9500: LET m$="pwd1": LET d$=e$+"|"+d$: GO SUB 9000
+860 ; full paths while the folder is the one the sends left
+870 LET a$=w$+"roms/*.*": DIM t$(600): LET e$="": ON ERROR LET e$="E "+ERROR$: CLOSE #4: GO TO 890
+880 CLOSE #4: OPEN #4,"v>t$": CAT- #4,a$: CLOSE #4
+890 ON ERROR
+900 LET d$=t$: GO SUB 9500: LET m$="catfull": LET d$=e$+"|"+d$: GO SUB 9000
+910 LET a$=w$+"roms/A.BIN": LET z$="c:/jpa.bin": LET e$=""
+920 ON ERROR GO TO 940
+930 ERASE z$
+940 ON ERROR LET e$="E "+ERROR$: GO TO 960
+950 COPY a$ TO z$
+960 ON ERROR
+970 LET m$="copyfull": LET d$=e$: GO SUB 9000
+980 GO SUB 9100
+990 ; back to the starting folder, then a relative listing
+1000 LET e$="": ON ERROR LET e$="E "+ERROR$: GO TO 1020
+1010 CD w$
+1020 ON ERROR
+1030 LET m$="cdw": LET d$=e$: GO SUB 9000
+1040 DIM c$(300): LET e$="": ON ERROR LET e$="E "+ERROR$: CLOSE #4: GO TO 1060
+1050 CLOSE #4: OPEN #4,"v>c$": PWD #4: CLOSE #4
+1060 ON ERROR
+1070 LET d$=c$: GO SUB 9500: LET m$="pwd2": LET d$=e$+"|"+d$: GO SUB 9000
+1080 DIM t$(600): LET e$="": ON ERROR LET e$="E "+ERROR$: CLOSE #4: GO TO 1100
+1090 CLOSE #4: OPEN #4,"v>t$": CAT- #4,"roms/*.*": CLOSE #4
+1100 ON ERROR
+1110 LET d$=t$: GO SUB 9500: LET m$="catrel": LET d$=e$+"|"+d$: GO SUB 9000
+1120 ; the same listing into c$, the string PWD used, dimensioned again
+1130 DIM c$(2000): LET e$="": ON ERROR LET e$="E "+ERROR$: CLOSE #4: GO TO 1150
+1140 CLOSE #4: OPEN #4,"v>c$": CAT- #4,"roms/*.*": CLOSE #4
+1150 ON ERROR
+1160 LET d$=c$: GO SUB 9500: LET m$="catrelc": LET d$=e$+"|"+d$: GO SUB 9000
+1170 ; clean up on the Next and the Pi
+1180 ON ERROR GO TO 1200
+1190 ERASE "c:/jp24.bin"
+1200 ON ERROR GO TO 1220
+1210 ERASE "c:/jp2k.bin"
+1220 ON ERROR GO TO 1240
+1230 ERASE "c:/jpa.bin"
+1240 ON ERROR
+1250 .p3 -a s$ rm -f /ram/jp24.bin /ram/jp2k.bin
+1260 LET v=PEEK 23692: LET m$="scrend": LET d$=STR$ v: GO SUB 9000
+1270 LET m$="main": LET d$="1": GO SUB 9000
+1280 GO SUB 9100
+1290 ; error forms, last: a fault here loses nothing above
+1300 ; OPEN # with no mode on a file that does not exist
+1310 LET a$=w$+"nofile.xyz": LET e$="": ON ERROR LET e$="E "+ERROR$: CLOSE #4: GO TO 1330
+1320 CLOSE #4: OPEN #4,a$: CLOSE #4
+1330 ON ERROR
+1340 LET m$="openmiss": LET d$=e$: GO SUB 9000
+1350 ; a v> string that is too short, and a v> string that is not an array
+1360 DIM o$(10): LET e$="": ON ERROR LET e$="E "+ERROR$: CLOSE #4: GO TO 1380
+1370 CLOSE #4: OPEN #4,"v>o$": PRINT #4;"0123456789ABCDEF": CLOSE #4
+1380 ON ERROR
+1390 LET m$="voflow": LET d$=e$+"|"+o$: GO SUB 9000
+1400 LET u$="": LET e$="": ON ERROR LET e$="E "+ERROR$: CLOSE #4: GO TO 1420
+1410 CLOSE #4: OPEN #4,"v>u$": PRINT #4;"abc": CLOSE #4
+1420 ON ERROR
+1430 LET m$="vsimple": LET d$=e$+"|"+u$: GO SUB 9000
+1440 GO SUB 9100
+1450 ; a dot command that does not exist
+1460 LET e$="": ON ERROR LET e$="E "+ERROR$: GO TO 1480
+1470 .zzjoshua
+1480 ON ERROR
+1490 LET m$="nodot": LET d$=e$: GO SUB 9000
+1500 LET m$="end": LET d$="1": GO SUB 9000
+1510 GO SUB 9100
+1520 PRINT : PRINT "Probe finished.": PRINT "Press any key.": PAUSE 0
+1530 GO TO 9999
+9000 ; add the record m$=d$ and show its name
+9010 LET l$=l$+m$+"="+d$+CHR$ 30: POKE 23692,255: PRINT m$
+9020 RETURN
+9100 ; save all records so far to the next probeN.dat in the starting folder
+9110 LET k=k+1: LET f$=w$+"probe"+STR$ k+".dat": DIM r$(LEN l$): LET r$=l$
+9120 SAVE f$ DATA r$()
+9130 POKE 23692,255: RETURN
+9500 ; d$ without its trailing spaces and control codes
+9510 FOR i=LEN d$ TO 1 STEP -1: IF d$(i)>" " THEN GO TO 9530
+9520 NEXT i: LET d$="": RETURN
+9530 LET d$=d$( TO i): RETURN
+9999 REM end

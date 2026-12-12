@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Speed leg: shows NR 0x7F, then runs .speak; an error stops it with its report.
+# tests/board/owed-card.ps1 stages it as speak.bas.
+#autostart 10
+10 CLS : PRINT "REG 127 = ";REG 127: PRINT
+20 .speak Hello from the speak command
+30 PRINT "speak returned"

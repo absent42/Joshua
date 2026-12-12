@@ -1,0 +1,18 @@
+10 DIM c$(2000): OPEN #4,"v>c$": CAT- #4,"roms/*.*": CLOSE #4
+20 SAVE "jcat.dat" DATA c$()
+30 PRINT "done": STOP
+100 REM lines from here are never run: they only give .txt2bas the forms the installer uses
+110 LET i=1: LET n$=c$(i TO i+11)
+120 IF CODE n$(1)>32 AND LEN n$>=8 THEN PRINT n$
+130 FOR i=1 TO 10: PRINT i: NEXT i
+140 LET a$="a": LET b$="b": PRINT a$;" ";b$
+150 COPY a$ TO b$
+160 ERASE a$
+170 ON ERROR LET e$=ERROR$: GO TO 190
+180 PAUSE 250
+190 ON ERROR
+200 LET s$="x"
+210 .p3 /jrom.bin
+220 .p3 -a s$ joshua rom install /ram/jrom.bin
+230 .p3 -a s$ joshua rom list
+240 ../currah/CURRAH -c

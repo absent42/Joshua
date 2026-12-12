@@ -1,0 +1,25 @@
+*.sh text eol=lf
+*.py text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.asm text eol=lf
+*.inc text eol=lf
+Makefile text eol=lf
+*.initd text eol=lf
+*.conf text eol=lf
+Dockerfile* text eol=lf
+*.bas text eol=lf
+tests/next/fixtures/*.bas binary
+next/install/*.txt text eol=lf
+next/demo/*.txt text eol=lf
+tests/next/fixtures/*.txt text eol=lf
+tests/board/bas/*.txt text eol=lf
+requirements-dev.txt text eol=lf
+NOTICES text eol=lf
+*.json text eol=lf
+*.ps1 text eol=crlf
+scripts/READ-ME-FIRST.txt text eol=crlf
+next/prebuilt/*.bin binary
+next/prebuilt/*.nex binary
+next/prebuilt/sources.sha256 text eol=lf
+next/examples/loaders/*.txt text eol=lf

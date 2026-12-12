@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: MIT
+# Currah MicroSpeech stand-in launcher. Plain-text NextBASIC for .txt2bas.
+# Needs the CURRAH file beside currah.bas, and the Pi link.
+# Usage: ENTER on currah.bas in the browser, or CD "<folder>" then LOAD "currah.bas".
+#   .txt2bas currah.txt currah.bas
+# A failed ../CURRAH leaves its failure code at 61439 (DOT_STATUS in currah.inc):
+# 1 file too short, 2 Pi not found, 3 no daemon, 4 no engine, 5 no ROM,
+# 6 not accepted, 7 link lost, 8 Pi lacks the ROMs, 9 no page, 10 esxDOS error.
+#autostart 10
+10 CLEAR 44543: POKE 61439,0: CLS
+20 PRINT "Currah MicroSpeech for the Next": PRINT : PRINT "Setting up speech on the Pi..."
+30 ON ERROR GO TO 500
+40 ../CURRAH
+50 ON ERROR
+60 PRINT : PRINT "Done. The Currah speech code is": PRINT "loaded and the Pi is set to the": PRINT "Currah voice."
+70 PRINT : PRINT "Next, choose the .TAP file of a": PRINT "Currah MicroSpeech program. It": PRINT "loads in 48K mode and speaks": PRINT "through the Pi."
+80 PRINT : PRINT "Press any key to choose a file.": PAUSE 0
+90 .browse -t TAP f$
+100 IF f$="" THEN PRINT "cancelled": STOP
+110 LET t$=""""+f$+"""": .$ tapein t$
+120 LOAD "c:/nextzxos/usr0.bin" CODE 61440
+130 LET b=0: CLOSE #4: OPEN #4,f$: LET x$=INKEY$ #4+INKEY$ #4+INKEY$ #4: LET b=NOT NOT CODE INKEY$ #4: CLOSE #4
+140 REG $82,$DA: REG $83,$3F: REG $84,$00: REG $85,$01
+150 REG 8,%REG 8&@11111110: REG $B8,$00: REG $D8,$00
+160 POKE %$5B68,%PEEK $5B68|16
+170 POKE 23693,56: POKE 23624,56: CLS : RUN AT 0
+180 SPECTRUM 48: OUT 9275,36: POKE 61440,b: LET x=USR 44544
+190 IF x=1 THEN PRINT "usr0.bin not recognised": STOP
+200 IF x=2 THEN PRINT "no page": STOP
+210 STOP
+500 ON ERROR : ERROR TO e: IF e<>255 THEN ERROR
+510 LET s=PEEK 61439: PRINT : PRINT "Speech could not be set up."
+520 IF s=0 THEN PRINT "The CURRAH file could not run.": PRINT "Keep it beside currah.bas."
+530 IF s=1 THEN PRINT "The CURRAH file is damaged.": PRINT "Copy it to the card again."
+540 IF s=2 THEN PRINT "No reply from the Pi. Check the": PRINT "Pi is fitted and has the Joshua": PRINT "package installed. After power": PRINT "on, wait a minute for the Pi to": PRINT "start, then try again."
+550 IF s=3 THEN PRINT "The Pi's speech service is not": PRINT "running. Start joshuad in the": PRINT "Pi control panel, or switch the": PRINT "Next off and on."
+560 IF s=4 OR s=6 THEN PRINT "The Pi's Joshua package is too": PRINT "old for Currah speech. Install": PRINT "the current release on the Pi."
+570 IF s=5 OR s=8 THEN PRINT "The Pi lacks the SP0256-AL2 or": PRINT "Currah ROM. Install both: see": PRINT "Speech ROMs in the README."
+580 IF s=7 THEN PRINT "The Pi stopped answering. Try": PRINT "again; if it repeats, switch": PRINT "the Next off and on."
+590 IF s=9 THEN PRINT "No free memory page. Switch the": PRINT "Next off and on and try again."
+600 IF s=10 THEN PRINT "A card or tape error stopped": PRINT "it. Check the card, try again."
+610 PRINT : PRINT "Press any key.": PAUSE 0

@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: MIT
+# Release build: runs when a release is published on GitHub. The release tag
+# is v<version>, matching the VERSION line in pi/Makefile. Attaches
+# joshua-<version>.zip and joshua-pi-<version>-src.tar.gz to that release.
+name: release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      SJASMPLUS_TAG: v1.24.1
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check version matches the sources
+        run: |
+          VERSION="${TAG#v}"
+          pi_ver=$(sed -n 's/^VERSION ?= *//p' pi/Makefile | head -n 1)
+          echo "pi/Makefile: $pi_ver, tag: $TAG"
+          test "$TAG" = "v$pi_ver"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Build sjasmplus
+        run: |
+          git clone --recursive --depth 1 --branch "$SJASMPLUS_TAG" https://github.com/z00m128/sjasmplus.git "$RUNNER_TEMP/sjasmplus"
+          make -C "$RUNNER_TEMP/sjasmplus" -j"$(nproc)"
+          echo "SJASMPLUS=$RUNNER_TEMP/sjasmplus/sjasmplus" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Check the pre-built examples and test the BASIC tokeniser
+        run: |
+          python scripts/prebuilt.py check
+          python -m pip install -r requirements-dev.txt
+          python -m pytest -q tests/next/test_nextbas.py
+
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: linux/arm/v6
+
+      - name: Build the Pi release (the Pi zip and JSPI in build/release)
+        run: bash pi/scripts/build-release.sh "$VERSION"
+
+      - name: Build the release zip
+        shell: pwsh
+        run: scripts/release.ps1 -Version $env:VERSION
+
+      - name: Attach the files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" "build/release/joshua-$VERSION.zip" \
+            "build/release/joshua-pi-$VERSION-src.tar.gz" --clobber

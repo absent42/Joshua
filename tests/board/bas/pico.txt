@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# Board check of the SVOX Pico engine through .speak, run from the Browser; needs
+# Joshua installed. Plays the DATA lines in order, each printed first with its number.
+# A line that fails with a dot command error (ERROR 100, whose ERROR$ does not hold
+# .speak's message) is followed by .speak -q: "Not played, Pi answered" when that
+# works (the engine refused the line), "Not played, no answer" when it does not. Any
+# other error prints "Error:" and its report. The run goes on after each.
+# Lines are 2 s apart, so a line without -w is cut by the -q after it.
+# ON ERROR keeps a handler to the GO SUB level that set it, so the loop runs at the
+# top level by GO TO, and the handler is cleared after each line. Autostart does not
+# RESTORE, so line 10 does.
+#autostart 10
+10 BORDER 7: PAPER 7: INK 0: CLS : PRINT "Joshua Pico check": LET n=0: LET e$="": RESTORE 100
+20 READ c$: IF c$="" THEN GO TO 90
+30 LET n=n+1: POKE 23692,255: PRINT n;" ";c$
+40 LET f=0: ON ERROR LET f=ERROR: LET e$=ERROR$: GO TO 60
+50 .$ speak c$
+60 ON ERROR
+70 IF f=0 THEN GO TO 80
+72 IF f<>100 THEN POKE 23692,255: PRINT "  Error: ";e$: GO TO 80
+74 LET g=0: ON ERROR LET g=ERROR: GO TO 76
+75 .speak -q
+76 ON ERROR
+78 POKE 23692,255: IF g=0 THEN PRINT "  Not played, Pi answered"
+79 IF g<>0 THEN PRINT "  Not played, no answer"
+80 PAUSE 100: GO TO 20
+90 POKE 23692,255: PRINT "Done. Press any key": PAUSE 0
+100 DATA "-i","-e pi -w Hello from Pico.","-e PI -w Upper case.","-e pi -l"
+110 DATA "-e pi -v xx-XX -w None.","-e es -v en -w Espeak.","-e pi -w Pico."
+120 DATA "-e pi -p 0 -w Low pitch.","-e pi -p 128 -w Mid pitch.","-e pi -p 255 -w High pitch."
+130 DATA "-e pi -s 0 -w Slow.","-e pi -s 128 -w Mid speed.","-e pi -s 255 -w Fast."
+140 DATA "-e pi -V 64 -w Quiet.","-e pi -w Loud."
+150 DATA "-e pi 1 2 3 4 5 6 7 8 9 10","-q","-e pi -w After the stop."
+160 DATA "-e pi -v en-US -w American.","-e pi -v en-GB -w British.","-e pi -v en-US -w US again."
+170 DATA "-e pi -v de-DE -w Hallo.","-e pi -v es-ES -w Hola.","-e pi -v fr-FR -w Bonjour."
+180 DATA "-e pi -v it-IT -w Ciao.","-e pi -v en-GB -w GB again.",""

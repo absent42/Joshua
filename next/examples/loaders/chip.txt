@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Loads chip.bin from the same folder and runs it.
+#autostart 10
+10 CLEAR 32767: LOAD "chip.bin" CODE 32768
+20 LET r=USR 32768
+30 IF r=0 THEN PRINT "Finished."
+40 IF r<>0 THEN PRINT "Failed: status ";r

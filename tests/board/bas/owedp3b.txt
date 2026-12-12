@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+# Speed leg, step 1: finds the Pi with .p3 -q, then sets the link to 460800 with
+# .p3 -b 3. tests/board/owed-card.ps1 stages it as p3b.bas.
+#autostart 10
+10 CLS : PRINT "Pi link to 460800": PRINT
+20 .p3 -q
+30 PRINT "after .p3 -q REG 127 = ";REG 127
+40 .p3 -b 3
+50 PRINT "after .p3 -b 3 REG 127 = ";REG 127
+60 PRINT : PRINT "Done."

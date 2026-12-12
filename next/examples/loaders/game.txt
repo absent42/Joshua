@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Loads game.bin from the same folder and runs it.
+#autostart 10
+10 CLEAR 32767: LOAD "game.bin" CODE 32768
+20 RANDOMIZE USR 32768

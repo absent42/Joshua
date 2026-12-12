@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Loads ticker.bin from the same folder, waits for the Pi, then says a sentence and colours each word as it is heard.
+#autostart 10
+10 CLEAR 32767: LOAD "ticker.bin" CODE 32768
+20 RANDOMIZE USR 32768: CLS : PRINT AT 2,0;"Waiting for the Pi."
+30 LET s=USR 32780: LET s=s-256*INT (s/256): IF s=1 OR s=3 THEN GO TO 30
+40 IF s<>2 THEN CLS : PRINT "Failed: no link, state ";s: STOP
+50 CLS : PRINT "Shall we play a game?": LET r=USR 32787
+60 IF r THEN PRINT AT 2,0;"Failed: status ";r: STOP
+70 IF PEEK 32791 THEN GO TO 70
+80 PRINT AT 2,0;"Q to end, another key to hear it again."
+90 LET k$=INKEY$: IF k$="" THEN GO TO 90
+100 IF INKEY$<>"" THEN GO TO 100
+110 IF k$<>"q" AND k$<>"Q" THEN GO TO 50
+120 CLS : PRINT "Reset the Next to finish."

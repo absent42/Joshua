@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: MIT
+# Board checks for the library's start-up, pump and queue copy, and for
+# speech_attach through .speak -k. Plain-text NextBASIC: tests/board/nr-card.ps1
+# makes nr.bas from it and stages it with nrcheck.bin (tests/board/asm/nrcheck.asm)
+# and SPEAK. Started with ENTER on nr.bas in the Browser. Prints one PASS or FAIL
+# line a check, then ALL PASS or the number failed.
+#   pump 0..3: speech_pump for 2000 ms at each CPU speed, in frames.
+#   say:       the Pi UART prescaler top bits set to 1 (a wrong speed), then start-up
+#              with NR 0x7F = 0xFF, which must set the speed again; two utterances,
+#              the second copied into the queue in two spans. The value is the status.
+#   reg 160:   NR 0xA0 after it: as before with bits 5:4 set.
+#   uart kept: the top bits set to 1, then start-up with NR 0x7F = 1, which must
+#              leave them: port 0x153B reads 65.
+#   say found: the two utterances again with NR 0x7F = 1. NR 0x7F is put back as
+#              found and the ESP UART selected.
+#   copy:      SPEAK from the starting folder to c:/dot.
+#   attach:    .speak -k twice; the second run is at least 15 frames shorter.
+#autostart 10
+10 CLEAR 32767: RUN AT 3: CLS : PRINT "Joshua NEXTREG checks": PRINT "Press no key.": PRINT
+20 LET nf=0: LET e$="": LET d$="": LET r7=REG 127: PRINT "REG 127 = ";r7
+30 ; w$ = the starting folder with its drive, ending in /
+40 DIM c$(300): ON ERROR LET e$="E "+ERROR$: CLOSE #4: GO TO 60
+50 CLOSE #4: OPEN #4,"v>c$": PWD #4: CLOSE #4
+60 ON ERROR
+70 LET d$=c$: GO SUB 9500: LET w$=d$
+80 IF LEN w$<3 THEN PRINT "Cannot read the folder": PRINT e$: GO TO 9999
+90 IF w$(LEN w$)<>"/" THEN LET w$=w$+"/"
+95 LOAD w$+"nrcheck.bin" CODE 32768
+100 ; pump
+110 FOR s=0 TO 3
+120 RUN AT s: LET t0=PEEK 23672+256*PEEK 23673: LET r=USR 32771: LET u=PEEK 23672+256*PEEK 23673-t0: RUN AT 3
+130 IF u<0 THEN LET u=u+65536
+140 LET m$="pump "+STR$ s: LET v=u: LET ok=(u>=95 AND u<=140): GO SUB 9000
+150 NEXT s
+200 ; say
+205 LET a=REG 160: LET a=64*INT (a/64)+48+a-16*INT (a/16)
+210 OUT $153B,$51: REG 127,255: LET r=USR 32768: REG 127,r7: LET m$="say": LET v=r: LET ok=(r=0): GO SUB 9000
+220 LET m$="reg 160": LET v=REG 160: LET ok=(v=a): GO SUB 9000
+300 ; say found
+302 OUT $153B,$51: REG 127,1: LET r=USR 32774: LET v=IN $153B: REG 127,r7: OUT $153B,$50
+304 LET m$="uart kept": LET ok=(v=65): GO SUB 9000
+310 REG 127,1: LET r=USR 32768: REG 127,r7: OUT $153B,0
+320 LET m$="say found": LET v=r: LET ok=(r=0): GO SUB 9000
+400 ; copy
+410 LET e$="": ON ERROR GO TO 430
+420 ERASE "c:/dot/SPEAK"
+430 ON ERROR LET e$=ERROR$: GO TO 450
+440 COPY w$+"SPEAK" TO "c:/dot/SPEAK"
+450 ON ERROR
+460 LET m$="copy "+e$: LET v=0: LET ok=(e$=""): GO SUB 9000
+470 IF e$<>"" THEN GO TO 600
+500 ; attach
+510 LET t0=PEEK 23672+256*PEEK 23673
+520 .speak -k First.
+530 LET u1=PEEK 23672+256*PEEK 23673-t0: IF u1<0 THEN LET u1=u1+65536
+540 LET t0=PEEK 23672+256*PEEK 23673
+550 .speak -k Second.
+560 LET u2=PEEK 23672+256*PEEK 23673-t0: IF u2<0 THEN LET u2=u2+65536
+570 PRINT "first ";u1: LET m$="attach": LET v=u2: LET ok=(u1-u2>=15): GO SUB 9000
+600 PRINT : IF nf=0 THEN PRINT "ALL PASS"
+610 IF nf<>0 THEN PRINT nf;" FAILED"
+620 GO TO 9999
+9000 ; the result line of check m$ with value v; nf counts the failures
+9010 POKE 23692,255: IF ok THEN PRINT "PASS ";m$;" ";v: RETURN
+9020 LET nf=nf+1: PRINT "FAIL ";m$;" ";v: RETURN
+9500 ; d$ without its trailing spaces and control codes
+9510 FOR i=LEN d$ TO 1 STEP -1: IF d$(i)>" " THEN GO TO 9530
+9520 NEXT i: LET d$="": RETURN
+9530 LET d$=d$( TO i): RETURN
+9999 REM end

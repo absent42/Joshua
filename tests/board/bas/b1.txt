@@ -1,0 +1,22 @@
+10 REM after power on, before any .p3: results to /ram/joshua-b1.log on the Pi
+20 LET r$="A0="+STR$ (REG $A0)+" 7F="+STR$ (REG $7F)
+30 GO SUB 900: LET r$=r$+" i1="+e$+" A0b="+STR$ (REG $A0)
+40 REG $A0,2: LET r$=r$+" w2="+STR$ (REG $A0): GO SUB 900: LET r$=r$+"-"+STR$ (REG $A0)+" i2="+e$
+50 REG $A0,3: LET r$=r$+" w3="+STR$ (REG $A0): GO SUB 900: LET r$=r$+"-"+STR$ (REG $A0)+" i3="+e$: REG $A0,$32
+60 OUT $153B,0: OUT $243B,$55: GO SUB 900: LET r$=r$+" p0="+STR$ (IN $243B)+"/"+STR$ (IN $153B)
+70 OUT $153B,$40: OUT $243B,$55: GO SUB 900: LET r$=r$+" p1="+STR$ (IN $243B)+"/"+STR$ (IN $153B): OUT $153B,0
+80 LET r$=r$+" v50="+STR$ (REG $11): LET r=REG 5: REG 5,r-4*(INT (r/4)-2*INT (r/8))+4: PAUSE 100
+90 LET r$=r$+" v60="+STR$ (REG $11): GO SUB 900: LET r$=r$+" i60="+e$: REG 5,r: PAUSE 100
+100 LET r$=r$+" q0="+STR$ (REG 127)
+110 .p3 -q
+120 LET r$=r$+" q1="+STR$ (REG 127)
+130 OUT $153B,$40: LET f=IN $163B: OUT $163B,$98: LET a=IN $163B: OUT $163B,$18: LET b=IN $163B: OUT $163B,f: OUT $153B,0
+140 LET r$=r$+" fr="+STR$ f+"/"+STR$ a+"/"+STR$ b
+150 GO SUB 900: LET r$=r$+" i4="+e$
+160 LET h$="-c echo "+r$+" >/ram/joshua-b1.log"
+170 .$ p3 h$
+180 CLS : PRINT r$: PRINT "b1 done": STOP
+900 CLS : LET e$="ok": ON ERROR LET e$="ERR": GO TO 920
+910 .speak -i
+920 ON ERROR
+930 RETURN

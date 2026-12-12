@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: MIT
+# TMS5220 board run: .speak -l words, words by name, vocab/WORD, Diner by name and
+# streamed from diner.lpc, then each vocabulary on the 5220 and the 5200. A key goes
+# on after each step. No error is trapped: a .speak error stops the program with its
+# message and line. tests/board/tms-card.ps1 stages it as tms.bas in the release
+# folder, beside diner.lpc. Started with ENTER on tms.bas in the Browser.
+#autostart 10
+10 CLS : POKE 23692,255: PRINT "Joshua TMS5220 checks": PRINT
+20 PRINT "1 -l, vocabulary diner"
+30 .speak -e tm -v diner -l
+40 GO SUB 9000
+50 PRINT "2 acorn, bare names"
+60 .speak -w -e tm -v acorn -a PLEASE PRESS THE KEY AGAIN
+70 GO SUB 9000
+80 PRINT "3 acorn, then ti99/HELLO"
+90 .speak -w -e tm -v acorn -a PLEASE ti99/HELLO
+100 GO SUB 9000
+110 PRINT "4 diner by name"
+120 .speak -w -e tm -v diner -a DINER
+130 GO SUB 9000
+140 PRINT "5 Claude: mark."
+150 GO SUB 9000
+160 PRINT "6 diner.lpc as a stream"
+170 .speak -w -e tm -v 5200 -f diner.lpc
+180 PRINT "Claude: pieces 24."
+190 GO SUB 9000
+200 PRINT "7 acorn": PRINT "5220"
+210 .speak -w -e tm -v 5220 -a acorn/PLEASE acorn/PRESS acorn/THE acorn/KEY acorn/AGAIN
+220 PRINT "5200"
+230 .speak -w -e tm -v 5200 -a acorn/PLEASE acorn/PRESS acorn/THE acorn/KEY acorn/AGAIN
+240 GO SUB 9000
+250 PRINT "8 clock": PRINT "5220"
+260 .speak -w -e tm -v 5220 -a clock/THE clock/TIME clock/IS clock/TEN clock/OCLOCK
+270 PRINT "5200"
+280 .speak -w -e tm -v 5200 -a clock/THE clock/TIME clock/IS clock/TEN clock/OCLOCK
+290 GO SUB 9000
+300 PRINT "9 large": PRINT "5220"
+310 .speak -w -e tm -v 5220 -a large/WARNING large/DANGER large/STOP
+320 PRINT "5200"
+330 .speak -w -e tm -v 5200 -a large/WARNING large/DANGER large/STOP
+340 GO SUB 9000
+350 PRINT "10 male": PRINT "5220"
+360 .speak -w -e tm -v 5220 -a male/READY male/SET male/GO
+370 PRINT "5200"
+380 .speak -w -e tm -v 5200 -a male/READY male/SET male/GO
+390 GO SUB 9000
+400 PRINT "11 ti99": PRINT "5220"
+410 .speak -w -e tm -v 5220 -a ti99/HELLO ti99/HOW ti99/ARE ti99/YOU
+420 PRINT "5200"
+430 .speak -w -e tm -v 5200 -a ti99/HELLO ti99/HOW ti99/ARE ti99/YOU
+440 GO SUB 9000
+450 PRINT "12 diner": PRINT "5200"
+460 .speak -w -e tm -v 5200 -a diner/DINER
+470 PRINT : PRINT "Done.": GO TO 9999
+# wait for a key: none down first, then one pressed; a clear screen after it
+9000 PRINT "Press a key."
+9010 IF INKEY$<>"" THEN GO TO 9010
+9020 PAUSE 0: CLS : POKE 23692,255: RETURN
+9999 REM end

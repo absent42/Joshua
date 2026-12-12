@@ -1,0 +1,14 @@
+#!/sbin/openrc-run
+# SPDX-License-Identifier: GPL-3.0-or-later
+description="Joshua speech daemon"
+command=/usr/local/bin/joshuad
+command_args="-f"
+command_background=true
+pidfile=/run/joshuad.pid
+output_log=/run/joshuad.log
+error_log=/run/joshuad.log
+
+depend() {
+	need localmount
+	after alsa
+}

@@ -1,0 +1,478 @@
+# SPDX-License-Identifier: MIT
+# Joshua installer, updater and uninstaller for the ZX Spectrum Next. Plain-text
+# NextBASIC: scripts/build-next.ps1 puts an autostart at line 1 and a line 1 in front
+# (LET j=1 install, 2 update, 3 uninstall; LET t=0, or 1 for the test builds; LET xf=0,
+# 1 to pass the REG 160 test, 2 for UART only) and scripts/nextbas.py makes install.bas,
+# update.bas and uninstall.bas from it. With xs=1 (the SPI link works) each file goes
+# by ../JSEND from w$ to the receiver JSPI on the Pi; a link error turns the rest to .p3.
+# Started with ENTER on the program in the Browser, from the release folder.
+# The Pi does the work (next.sh in the package) and writes a report; this program
+# carries the files with .p3, starts the script and prints the report.
+# Rules kept below: every file by full path from w$; PAUSE 150 after every file
+# send; each dot command on its own line; every -a command gives a working Pi a
+# reply that is not empty. Each step and reply is a record "name=value" ended by
+# CHR$ 30 in l$, saved to install.dat, update.dat or uninstall.dat at the end.
+# With t=1 every -a reply is replaced by test/r<k>.dat from the starting folder.
+# A line "#: install update" gives the lines after it to those programs only; with test
+# added, or "#: test" alone, to t=1 builds only; "#: all" to every program. The build
+# drops the rest (scripts/nextbas.py select). Lines before the first marker go in all.
+10 RUN AT 3: CLS
+# .p3 -a and -e (v3.06) receive the reply into memory from 0xA000; -a then sets the
+# string. y() is unused space from here to 0xB000, so no variable lies there; the
+# program itself must end below 0xA000.
+12 DIM y(1+INT ((45056-PEEK 23641-256*PEEK 23642)/5))
+20 LET l$="": LET k=0: LET m=0: LET e$="": LET s$="": LET d$="": LET m$="": LET g$="": LET u$="": LET y$="": LET h$="": LET q$="": LET v$="": LET o$="": LET i$="": LET w$=""
+30 LET nr=0: LET ns=0: LET np=0: LET nq=0: LET pe=0: LET nt=0: LET nu=0: LET te=0: LET kk=0: LET sp=0: LET cu=0: LET pu=0: LET kd=0: LET kn=0: LET ja=0: LET t$="": LET j$="": LET fa=PEEK 23672+256*PEEK 23673+65536*PEEK 23674
+40 LET b$="Joshua install": IF j=2 THEN LET b$="Joshua update"
+50 IF j=3 THEN LET b$="Joshua uninstall"
+60 POKE 23692,255: PRINT b$: IF j<3 THEN PRINT "Press no key until it ends."
+70 PRINT : GO SUB 9700
+# w$ = the starting folder with its drive, ending in /
+100 DIM c$(300): ON ERROR LET e$=ERROR$: CLOSE #4: GO TO 120
+110 CLOSE #4: OPEN #4,"v>c$": PWD #4: CLOSE #4
+120 GO SUB 9700
+130 LET d$=c$: GO SUB 9500: LET w$=d$
+140 IF LEN w$<3 THEN IF j<3 THEN LET g$="Cannot read the folder": LET u$=e$: GO TO 8000
+150 IF LEN w$>=1 THEN IF w$(LEN w$)<>"/" THEN LET w$=w$+"/"
+160 LET m$="w": LET d$=w$: GO SUB 9000
+170 IF e$<>"" THEN LET t$=e$: LET m$="pwderr": LET d$=e$: GO SUB 9000
+#: uninstall
+180 IF j=3 THEN GO TO 2000
+#: install update
+# the listings, names in n$(), name lengths in z(): kk=0 roms, up to 8 files of 8K or
+# less in slots 1-8; kk=1 pico, up to 12 files of any size in slots 9-20; kk=2 talkie,
+# up to 12 files of any size in slots 21-32
+200 DIM n$(32,12): DIM z(32): LET kk=0
+205 LET a$=w$+"roms/*.*": IF kk=1 THEN LET a$=w$+"pico/*.*"
+207 IF kk=2 THEN LET a$=w$+"talkie/*.*"
+210 DIM c$(2000): LET e$="": ON ERROR LET e$=ERROR$: CLOSE #4: GO TO 230
+220 CLOSE #4: OPEN #4,"v>c$": CAT- #4,a$: CLOSE #4
+230 GO SUB 9700
+240 IF e$<>"" THEN GO SUB 460
+250 LET p=1
+260 LET q=p
+270 IF q>2000 THEN GO TO 430
+280 IF c$(q)<>CHR$ 13 THEN LET q=q+1: GO TO 270
+290 IF q=p THEN GO TO 430
+300 LET x$=c$(p TO q-1): LET p=q+1
+310 IF LEN x$<16 THEN GO TO 260
+320 IF x$(13)<>CHR$ 23 THEN GO TO 260
+330 LET d$=x$(16 TO ): GO SUB 9500
+340 IF d$="" THEN GO TO 260
+350 IF d$(LEN d$)=">" THEN GO TO 260
+360 LET v=9: IF d$(LEN d$)="K" THEN LET s$=d$( TO LEN d$-1): GO SUB 9400
+370 IF kk=0 THEN IF v<0 OR v>8 OR nr=8 THEN LET ns=ns+1: GO TO 260
+375 IF kk=1 THEN IF np=12 THEN LET nq=nq+1: GO TO 260
+377 IF kk=2 THEN IF nt=12 THEN LET nu=nu+1: GO TO 260
+380 LET d$=x$( TO 8): GO SUB 9500: LET a$=d$
+390 LET d$=x$(10 TO 12): GO SUB 9500: IF d$<>"" THEN LET a$=a$+"."+d$
+400 IF kk=0 THEN LET nr=nr+1: LET n$(nr)=a$: LET z(nr)=LEN a$: GO TO 260
+405 IF kk=1 THEN LET np=np+1: LET n$(8+np)=a$: LET z(8+np)=LEN a$: GO TO 260
+407 LET nt=nt+1: LET n$(20+nt)=a$: LET z(20+nt)=LEN a$
+410 GO TO 260
+430 IF kk=1 THEN GO TO 470
+432 IF kk=2 THEN GO TO 490
+435 IF e$="End of file" THEN LET ns=ns+1
+440 LET m$="roms": LET d$=STR$ nr: GO SUB 9000
+450 IF ns>0 THEN LET m$="notsent": LET d$=STR$ ns: GO SUB 9000
+455 LET kk=1: GO TO 205
+# a listing error: logged; for roms its text is shown, for pico pe=1, for talkie te=1
+460 LET m$="cat": IF kk=1 THEN LET m$="pcat"
+461 IF kk=2 THEN LET m$="tcat"
+462 LET d$=e$: GO SUB 9000
+464 IF e$<>"End of file" THEN IF kk=0 THEN LET j$=e$
+466 IF e$<>"End of file" THEN IF kk=1 THEN LET pe=1
+467 IF e$<>"End of file" THEN IF kk=2 THEN LET te=1
+468 RETURN
+470 IF e$="End of file" THEN LET nq=nq+1
+475 LET m$="pico": LET d$=STR$ np: GO SUB 9000
+480 IF nq>0 THEN LET m$="pnotsent": LET d$=STR$ nq: GO SUB 9000
+485 LET kk=2: GO TO 205
+490 IF e$="End of file" THEN LET nu=nu+1
+492 LET m$="talkie": LET d$=STR$ nt: GO SUB 9000
+494 IF nu>0 THEN LET m$="tnotsent": LET d$=STR$ nu: GO SUB 9000
+# the 48.rom check for Currah programs, before any send changes the drive
+500 LET a$=w$+"currah/CURRAH": LET cu=0: LET o$="": ON ERROR LET o$=ERROR$: CLOSE #4: GO TO 540
+510 CLOSE #4: OPEN #4,a$: CLOSE #4
+520 LET cu=1: ON ERROR LET o$=ERROR$: LET cu=2: GO TO 540
+530 ../currah/CURRAH -c
+540 GO SUB 9700
+550 LET m$="currah": LET d$=STR$ cu+" "+o$: GO SUB 9000
+# the Pi
+600 POKE 23692,255: PRINT "Looking for the Pi"
+610 GO SUB 9600: LET m$="kw": GO SUB 9000
+620 LET r=REG 127: REG 127,0
+630 .p3 -q
+#: install update test
+640 IF t=1 THEN REG 127,1
+#: install update
+650 LET v=REG 127: LET m$="q": LET d$=STR$ v: GO SUB 9000
+660 IF v<1 THEN REG 127,r: LET g$="Pi not found. Wait 90 s after": LET u$="power-on, then run this again.": GO TO 8000
+700 LET s$=""
+710 .p3 -a s$ "if [ -x /opt/nextpi/bin/joshua ]; then /opt/nextpi/bin/joshua version; else echo NONE; fi"
+720 GO SUB 9300: LET m$="ver": GO SUB 9000
+730 IF d$="" THEN GO TO 7800
+740 LET p$="NONE": GO SUB 9200: IF f=1 THEN IF j=2 THEN LET g$="Joshua is not installed.": LET u$="Run install.bas.": GO TO 8000
+800 LET s$=""
+810 .p3 -a s$ "rm -rf /ram/jin /ram/jpico /ram/jtalk /ram/jtnew /ram/joshua /ram/joshua.rep /ram/jpkg.zip /ram/jrom.bin /ram/jname.txt /ram/JSPI /ram/jspi.log /ram/jspi.part /ram/jspi.dir; mkdir -p /ram/jin /ram/jpico /ram/jtalk && echo ok"
+820 GO SUB 9300
+830 IF d$="" THEN GO TO 7800
+840 LET p$="ok": GO SUB 9200: IF f=0 THEN LET g$="The Pi refused the first step:": LET u$=d$: GO TO 8000
+# the path: xs=1 SPI, xs=0 UART; a failed step logs spi=<reason in d$>
+850 LET xs=0: IF xf=2 OR (t=1 AND xf=0) THEN GO TO 896
+852 LET xs=1: LET v=REG 160: LET m$="a0": LET d$=STR$ v: GO SUB 9000
+854 IF INT (v/2)-2*INT (v/4)=0 AND xf<>1 THEN LET d$="reg": GO TO 894
+856 LET a$=w$+"JSEND": LET e$="": ON ERROR LET e$=ERROR$: CLOSE #4: GO TO 860
+858 CLOSE #4: OPEN #4,a$: CLOSE #4: LET a$=w$+"JSPI": OPEN #4,a$: CLOSE #4
+860 GO SUB 9700: IF e$<>"" THEN LET d$="files": GO TO 894
+862 LET s$=""
+864 .p3 -a s$ "killall -q JSPI; [ -c /dev/spidev0.0 ] && echo spi || echo uart"
+866 GO SUB 9300: LET p$="spi": GO SUB 9200: IF f=0 THEN LET d$="uart": GO TO 894
+# jz=1: w$ is the root of C, so w$+"JSPI" is c:/JSPI and goes in place, not copied or erased
+868 LET a$=w$+"JSPI": LET z$="c:/JSPI": LET e$="": LET jz=0
+869 IF LEN w$=3 THEN IF (w$(1)="c" OR w$(1)="C") AND w$(2 TO )=":/" THEN LET jz=1
+870 IF jz=0 THEN GO SUB 9800
+871 IF e$<>"" THEN GO SUB 9850: LET d$="start": GO TO 894
+872 .p3 /JSPI
+874 PAUSE 150
+876 LET s$="": LET ja=1: IF jz=0 THEN GO SUB 9850
+878 .p3 -a s$ "chmod +x /ram/JSPI && /ram/JSPI -l /ram/jspi.log || echo no"
+880 GO SUB 9300: LET p$="ok": GO SUB 9200: IF f=0 THEN LET d$="start": GO TO 894
+# a .p3 file send leaves the drive at C:, and ../JSEND runs from the current folder
+882 LET e$="": ON ERROR LET e$=ERROR$: GO TO 886
+884 CD w$
+886 GO SUB 9700: IF e$<>"" THEN LET d$="start": GO TO 894
+888 GO TO 896
+894 LET xs=0: LET m$="spi": GO SUB 9000
+896 POKE 23692,255: IF xs=1 THEN PRINT "This takes about 1 minute.": LET m$="spi": LET d$="on": GO SUB 9000: PRINT "Sending the files by SPI link.": GO TO 900
+898 PRINT "This takes about 5 minutes,": PRINT "3 more per added Pico language,": PRINT "1 more per 250K of talkie files."
+# the package
+900 POKE 23692,255: PRINT "Sending the package"
+910 LET a$=w$+"joshua-pi-@VERSION@.zip": IF xs=1 THEN GO TO 7000
+915 LET z$="c:/jpkg.zip": GO SUB 9800
+920 IF e$<>"" THEN LET g$="Cannot copy the package:": LET u$=e$: GO TO 8000
+930 .p3 /jpkg.zip
+940 PAUSE 150
+950 GO SUB 9850
+# the ROM files: file number c-1 on the Pi is the c-th file sent
+1100 IF nr=0 THEN GO TO 1250
+1110 LET c=0: LET z$="c:/jrom.bin"
+1120 FOR n=1 TO nr
+1130 POKE 23692,255: PRINT "Sending ";n$(n, TO z(n))
+1140 LET a$=w$+"roms/"+n$(n, TO z(n)): IF xs=1 THEN GO TO 7300
+1145 GO SUB 9800
+1150 IF e$<>"" THEN LET m$="romcopy": LET d$=n$(n, TO z(n))+" "+e$: GO SUB 9000: LET ns=ns+1: LET z(n)=0: GO TO 1230
+1160 .p3 /jrom.bin
+1170 PAUSE 150
+1180 LET s$=""
+1190 .p3 -a s$ "touch /ram/jrom.bin; mv /ram/jrom.bin /ram/jin/$(ls /ram/jin | wc -l); ls /ram/jin | wc -l"
+1200 GO SUB 9300: GO SUB 9400: LET c=c+1
+1210 IF v<>c THEN GO SUB 9850: LET g$="ROM transfer failed.": LET u$="Nothing was installed.": GO TO 8000
+1230 NEXT n
+1240 GO SUB 9850
+# the Pico files: file number c-1 in /ram/jpico is the c-th file sent
+1250 IF np=0 THEN GO TO 1300
+1255 LET c=0: LET z$="c:/jrom.bin"
+1260 FOR n=9 TO 8+np
+1262 POKE 23692,255: PRINT "Sending ";n$(n, TO z(n))
+1264 LET a$=w$+"pico/"+n$(n, TO z(n)): IF xs=1 THEN GO TO 7400
+1265 GO SUB 9800
+1266 IF e$<>"" THEN LET m$="picocopy": LET d$=n$(n, TO z(n))+" "+e$: GO SUB 9000: LET nq=nq+1: GO TO 1286
+1268 .p3 /jrom.bin
+1270 PAUSE 150
+1272 LET s$=""
+1274 .p3 -a s$ "touch /ram/jrom.bin; mv /ram/jrom.bin /ram/jpico/$(ls /ram/jpico | wc -l); ls /ram/jpico | wc -l"
+1276 GO SUB 9300: GO SUB 9400: LET c=c+1
+1278 IF v<>c THEN GO SUB 9850: LET g$="Pico transfer failed.": LET u$="Nothing was installed.": GO TO 8000
+1286 NEXT n
+1288 GO SUB 9850
+# the Talkie files: folder c-1 in /ram/jtalk holds the c-th file sent, under the short name
+# sent before it in c:/jname.txt (DIM k$(12): its last 12 bytes are the name and spaces);
+# with no name file nothing is moved, so the count check fails
+1300 IF nt=0 THEN GO TO 1360
+1302 LET c=0
+1304 FOR n=21 TO 20+nt
+1306 POKE 23692,255: PRINT "Sending ";n$(n, TO z(n))
+1308 LET a$=w$+"talkie/"+n$(n, TO z(n)): IF xs=1 THEN GO TO 7500
+1309 LET z$="c:/jrom.bin": GO SUB 9800
+1310 IF e$<>"" THEN LET m$="talkcopy": LET d$=n$(n, TO z(n))+" "+e$: GO SUB 9000: LET nu=nu+1: GO TO 1340
+1312 LET z$="c:/jname.txt": GO SUB 9850: DIM k$(12): LET k$=n$(n)
+1314 ON ERROR LET e$=ERROR$: GO TO 1318
+1316 SAVE z$ DATA k$()
+1318 GO SUB 9700: IF e$<>"" THEN LET m$="talkcopy": LET d$=n$(n, TO z(n))+" "+e$: GO SUB 9000: LET nu=nu+1: GO TO 1340
+1320 .p3 /jname.txt
+1322 PAUSE 150
+1324 .p3 /jrom.bin
+1326 PAUSE 150
+1328 LET s$=""
+1330 .p3 -a s$ "touch /ram/jrom.bin /ram/jname.txt; mkdir -p /ram/jtnew && grep -q . /ram/jname.txt && mv /ram/jrom.bin /ram/jtnew/$(tail -c 12 /ram/jname.txt) && mv /ram/jtnew /ram/jtalk/$(ls /ram/jtalk | wc -l); rm -f /ram/jname.txt; ls /ram/jtalk | wc -l"
+1332 GO SUB 9300: GO SUB 9400: LET c=c+1
+1334 IF v<>c THEN GO SUB 9850: LET z$="c:/jrom.bin": GO SUB 9850: LET g$="Talkie transfer failed.": LET u$="Nothing was installed.": GO TO 8000
+1340 NEXT n
+1342 LET z$="c:/jname.txt": GO SUB 9850: LET z$="c:/jrom.bin": GO SUB 9850
+# start the Pi script in the background and wait for its report
+1360 LET ja=0: POKE 23692,255: PRINT "Installing on the Pi"
+#: update
+1370 IF j=2 THEN GO TO 1390
+#: install
+1380 .p3 -e "killall -q JSPI; (unzip -oq /ram/jpkg.zip -d /ram/joshua && sh /ram/joshua/next.sh install; [ -f /ram/joshua.rep ] || printf 'FAIL Pi script did not finish\nEND\n' >/ram/joshua.rep) </dev/null >/ram/joshua.log 2>&1 &"
+1385 GO TO 1400
+#: update
+1390 .p3 -e "killall -q JSPI; (unzip -oq /ram/jpkg.zip -d /ram/joshua && sh /ram/joshua/next.sh update; [ -f /ram/joshua.rep ] || printf 'FAIL Pi script did not finish\nEND\n' >/ram/joshua.rep) </dev/null >/ram/joshua.log 2>&1 &"
+#: install update
+1400 GO SUB 9900
+1410 IF q$="" THEN LET g$="The Pi did not finish.": LET u$="Nothing was changed on the Next.": LET y$="Run this again.": GO TO 8000
+# SPEAK to C:/dot, only after the Pi side succeeded
+1500 LET d$=h$: LET p$="OK": GO SUB 9200: IF f=0 THEN GO TO 8000
+1510 LET a$=w$+"SPEAK": LET z$="c:/dot/SPEAK.new": GO SUB 9800
+1520 IF e$<>"" THEN GO TO 1570
+1530 ON ERROR GO TO 1550
+1540 ERASE "c:/dot/SPEAK"
+1550 ON ERROR LET e$=ERROR$: GO TO 1570
+1560 COPY "c:/dot/SPEAK.new" TO "c:/dot/SPEAK"
+1570 GO SUB 9700: LET i$=e$: LET z$="c:/dot/SPEAK.new": GO SUB 9850
+1580 LET sp=1: IF i$<>"" THEN LET sp=2
+1590 LET m$="speak": LET d$="installed": IF sp=2 THEN LET d$="error "+i$
+1600 GO SUB 9000: GO TO 8000
+#: uninstall
+2000 GO SUB 9600: LET m$="kw": GO SUB 9000
+2010 POKE 23692,255: PRINT "Also remove speech ROMs, Pico": PRINT "languages, Talkie vocabularies": PRINT "and settings?": PRINT "Press Y or N."
+2020 LET i$=INKEY$: IF i$="" THEN GO TO 2020
+2030 IF i$="y" OR i$="Y" THEN LET pu=1
+2040 LET m$="purge": LET d$=STR$ pu: GO SUB 9000
+2050 PRINT : PRINT "Press no key until it ends.": PRINT "Looking for the Pi"
+2060 GO SUB 9600: LET m$="kw2": GO SUB 9000
+2070 LET r=REG 127: REG 127,0
+2080 .p3 -q
+#: uninstall test
+2090 IF t=1 THEN REG 127,1
+#: uninstall
+2100 LET v=REG 127: LET m$="q": LET d$=STR$ v: GO SUB 9000
+2110 IF v<1 THEN REG 127,r: LET g$="Pi not found.": LET u$="Nothing was removed.": GO TO 8000
+2120 LET s$=""
+2130 .p3 -a s$ "rm -f /ram/joshua.rep; echo ok"
+2140 GO SUB 9300
+2150 IF d$="" THEN GO TO 7800
+2160 LET p$="ok": GO SUB 9200: IF f=0 THEN LET g$="The Pi refused the first step:": LET u$=d$: GO TO 8000
+2170 POKE 23692,255: PRINT "Removing from the Pi"
+2180 IF pu=1 THEN GO TO 2210
+2190 .p3 -e "(if [ -f /usr/local/share/joshua/next.sh ]; then sh /usr/local/share/joshua/next.sh uninstall; else printf 'FAIL Joshua is not installed\nEND\n' >/ram/joshua.rep; fi) </dev/null >/ram/joshua.log 2>&1 &"
+2200 GO TO 2220
+2210 .p3 -e "(if [ -f /usr/local/share/joshua/next.sh ]; then sh /usr/local/share/joshua/next.sh uninstall --purge; else printf 'FAIL Joshua is not installed\nEND\n' >/ram/joshua.rep; fi) </dev/null >/ram/joshua.log 2>&1 &"
+2220 GO SUB 9900
+2230 IF q$="" THEN LET g$="The Pi did not finish.": LET u$="SPEAK was not removed.": GO TO 8000
+2240 LET sp=5: LET d$=h$: LET p$="OK": GO SUB 9200: IF f=1 THEN LET sp=3
+2250 IF h$="FAIL Joshua is not installed" THEN LET sp=3
+2260 IF sp=5 THEN GO TO 2300
+2262 LET e$="": ON ERROR LET e$=ERROR$: CLOSE #4: GO TO 2266
+2264 CLOSE #4: OPEN #4,"c:/dot/SPEAK": CLOSE #4
+2266 GO SUB 9700: IF e$<>"" THEN LET sp=4: LET i$=e$: GO TO 2300
+2270 ON ERROR LET e$=ERROR$: GO TO 2290
+2280 ERASE "c:/dot/SPEAK"
+2290 GO SUB 9700: IF e$<>"" THEN LET sp=6: LET i$=e$
+2300 LET m$="speak": LET d$="removed": IF sp=4 THEN LET d$="absent "+i$
+2305 IF sp=6 THEN LET d$="error "+i$
+2310 IF sp=5 THEN LET d$="kept"
+2320 GO SUB 9000: GO TO 8000
+#: install update
+# sends by SPI. jc=1 (file error) goes to the COPY failure line with e$ the code; jc=2
+# (link error) switches to UART; for a folder file the count then says whether it
+# arrived: c+1 in place, c send it by .p3, else the transfer failed
+7000 LET x$="/ram/jpkg.zip": GO SUB 7100
+7010 IF jc=0 THEN GO TO 1100
+7020 IF jc=1 THEN LET e$=STR$ jr: GO TO 920
+7030 IF jc=3 THEN GO TO 7700
+7040 GO SUB 7200: GO TO 915
+# send a$ to x$ on the Pi by ../JSEND, code in jr; jc = 0 sent, 1 file, 2 link, 3 BREAK
+7100 LET jq=REG 127: REG 127,0: LET e$="": ON ERROR LET e$=ERROR$: GO TO 7120
+7110 ../JSEND
+7120 GO SUB 9700: LET jr=REG 127: REG 127,jq
+7130 LET m$="js": LET d$=a$(LEN w$+1 TO )+" "+STR$ jr: GO SUB 9000
+7140 IF e$<>"" THEN LET m$="jserr": LET d$=e$: GO SUB 9000
+7150 LET jc=2: IF jr=1 THEN LET jc=0
+7160 IF jr>=32 AND jr<48 THEN LET jc=1
+7170 IF jr=64 THEN LET jc=3
+7180 RETURN
+# the switch to UART: say so, stop the receiver, its last log lines into the log
+7200 LET xs=0: LET ja=0: LET s$="": POKE 23692,255: PRINT "SPI link failed: sending by UART"
+7210 .p3 -a s$ "tail -n 2 /ram/jspi.log; killall -q JSPI; rm -rf /ram/jspi.part /ram/jspi.dir; echo ok"
+7220 GO SUB 9300: IF d$="" THEN GO TO 7800
+7230 RETURN
+7300 LET x$="/ram/jin/"+STR$ c: GO SUB 7100
+7310 IF jc=0 THEN LET c=c+1: GO TO 1230
+7320 IF jc=1 THEN LET e$=STR$ jr: GO TO 1150
+7330 IF jc=3 THEN GO TO 7700
+7340 GO SUB 7200: LET s$=""
+7350 .p3 -a s$ "ls /ram/jin | wc -l"
+7360 GO SUB 9300: GO SUB 9400: IF v=c+1 THEN LET c=c+1: GO TO 1230
+7370 IF v=c THEN GO TO 1145
+7380 GO TO 1210
+7400 LET x$="/ram/jpico/"+STR$ c: GO SUB 7100
+7410 IF jc=0 THEN LET c=c+1: GO TO 1286
+7420 IF jc=1 THEN LET e$=STR$ jr: GO TO 1266
+7430 IF jc=3 THEN GO TO 7700
+7440 GO SUB 7200: LET s$=""
+7450 .p3 -a s$ "ls /ram/jpico | wc -l"
+7460 GO SUB 9300: GO SUB 9400: IF v=c+1 THEN LET c=c+1: GO TO 1286
+7470 IF v=c THEN GO TO 1265
+7480 GO TO 1278
+7500 LET x$="/ram/jtalk/"+STR$ c+"/"+n$(n, TO z(n)): GO SUB 7100
+7510 IF jc=0 THEN LET c=c+1: GO TO 1340
+7520 IF jc=1 THEN LET e$=STR$ jr: GO TO 1310
+7530 IF jc=3 THEN GO TO 7700
+7540 GO SUB 7200: LET s$=""
+7550 .p3 -a s$ "ls /ram/jtalk | wc -l"
+7560 GO SUB 9300: GO SUB 9400: IF v=c+1 THEN LET c=c+1: GO TO 1340
+7570 IF v=c THEN GO TO 1309
+7580 GO TO 1334
+7700 LET g$="Stopped by BREAK.": LET u$="Nothing was changed on the Next.": GO TO 8000
+#: all
+# every exit: 7800 no answer, 7900 an error nothing else trapped, 8000 the end routine
+7800 LET g$="No answer from the Pi.": LET u$="Wait 90 s after power-on, then": LET y$="run this again.": GO TO 8000
+7900 LET g$="Stopped by an error:": LET u$=e$
+8000 ON ERROR
+# ja=1: the receiver may still run (an ending before the install command); stop it,
+# under its own trap so an error or BREAK here leaves g$ and u$ as they are
+8002 IF ja=0 THEN GO TO 8010
+#: install update
+8004 LET ja=0: LET m$="spistop": LET d$="1": GO SUB 9000: POKE 23692,255: ON ERROR GO TO 8008
+8006 .p3 -e "killall -q JSPI"
+8008 ON ERROR
+#: all
+8010 IF g$<>"" THEN LET m$="err": LET d$=g$: GO SUB 9000
+# frames: FRAMES since the start; on the board it counts only the time outside .p3 commands
+8015 LET m$="frames": LET d$=STR$ (PEEK 23672+256*PEEK 23673+65536*PEEK 23674-fa): GO SUB 9000
+8020 LET m$="end": LET d$="1": GO SUB 9000
+8030 LET f$=w$+("install" AND j=1)+("update" AND j=2)+("uninstall" AND j=3)+".dat"
+8040 DIM k$(LEN l$): LET k$=l$: ON ERROR GO TO 8060
+8050 ERASE f$
+8060 ON ERROR LET v$=ERROR$: GO TO 8080
+8070 SAVE f$ DATA k$()
+8080 ON ERROR
+8100 BORDER 7: CLS : POKE 23692,255: PRINT b$
+#: uninstall
+8105 IF j=3 THEN IF t$<>"" THEN LET x$="Folder: "+t$: GO SUB 9100
+#: all
+8110 IF g$="" THEN GO TO 8200
+8120 LET x$=g$: GO SUB 9100
+8130 IF u$<>"" THEN LET x$=u$: GO SUB 9100
+8140 IF y$<>"" THEN LET x$=y$: GO SUB 9100
+8150 GO TO 8400
+# the report: first line, T lines as they are, R lines with the ROM's name
+8200 LET p=1
+8210 LET q=p
+8220 IF q>LEN q$ THEN GO TO 8295
+8230 IF q$(q)<>CHR$ 13 THEN LET q=q+1: GO TO 8220
+8240 LET x$="": IF q>p THEN LET x$=q$(p TO q-1)
+8250 LET p=q+1
+8260 IF x$="END" THEN GO TO 8295
+8270 IF LEN x$>=5 THEN IF x$( TO 2)="R " THEN GO SUB 9150: GO TO 8210
+8280 IF LEN x$>=3 THEN IF x$( TO 2)="T " THEN LET x$=x$(3 TO )
+8290 GO SUB 9100: GO TO 8210
+8295 IF j$<>"" THEN LET x$="roms: "+j$: GO SUB 9100
+#: install update
+8300 IF j$="" AND ns>0 THEN PRINT "roms: ";ns;" not sent"
+8302 IF pe=1 THEN PRINT "pico: folder not read"
+8304 IF pe=0 AND nq>0 THEN PRINT "pico: ";nq;" not sent"
+8306 IF te=1 THEN PRINT "talkie: folder not read"
+8308 IF te=0 AND nu>0 THEN PRINT "talkie: ";nu;" not sent"
+8310 IF sp=1 THEN PRINT "SPEAK installed"
+#: all
+8320 IF sp=2 OR sp=6 THEN LET x$="SPEAK: "+i$: GO SUB 9100
+#: uninstall
+8330 IF sp=3 THEN PRINT "SPEAK removed"
+8340 IF sp=4 THEN PRINT "SPEAK was not on the Next"
+8350 IF sp=5 THEN PRINT "SPEAK kept"
+#: all
+8360 IF j=3 THEN GO TO 8400
+#: install update
+8370 LET x$="No Currah: "+o$: IF cu=1 THEN LET x$="Currah: 48.rom OK"
+8380 IF cu=2 THEN LET x$="Currah: "+o$
+8390 GO SUB 9100
+#: all
+# the lower screen: the hint or a log error, then the key prompt; the upper screen keeps 22 rows
+8400 LET x$="": IF sp=1 THEN LET x$="Try it: .speak Hello"
+8402 IF v$<>"" THEN LET x$="Log not saved: "+v$
+8404 IF LEN x$>32 THEN LET x$=x$( TO 32)
+8410 GO SUB 9600
+8420 PRINT #0;AT 0,0;x$;AT 1,0;"Press any key";
+8430 IF INKEY$="" THEN GO TO 8430
+8440 GO TO 9999
+# add the record m$=d$
+9000 LET l$=l$+m$+"="+d$+CHR$ 30
+9010 RETURN
+# print x$, cut to one screen line
+9100 IF LEN x$>32 THEN LET x$=x$( TO 32)
+9110 POKE 23692,255: PRINT x$
+9120 RETURN
+# print the R line in x$: file number x$(3) is the ROM sent in that place
+9150 LET id=CODE x$(3)-48: LET ct=-1
+9160 FOR n=1 TO nr
+9170 IF z(n)>0 THEN LET ct=ct+1: IF ct=id THEN LET x$=n$(n, TO z(n))+": "+x$(5 TO ): GO SUB 9100: LET n=nr: LET id=-1
+9180 NEXT n
+9185 IF id>=0 THEN GO SUB 9100
+9190 RETURN
+# f=1 when d$ starts with p$
+9200 LET f=0: IF LEN d$>=LEN p$ THEN IF d$( TO LEN p$)=p$ THEN LET f=1
+9210 RETURN
+# after each .p3 -a: the canned reply in a test build; d$ = s$ trimmed, logged as a<m>
+9300 LET m=m+1: IF t=0 THEN GO TO 9350
+#: test
+9310 LET k=k+1: LET s$="": ON ERROR GO TO 9340
+9320 LOAD w$+"test/r"+STR$ k+".dat" DATA r$()
+9330 LET s$=r$
+9340 GO SUB 9700
+#: all
+9350 LET m$="a"+STR$ m: LET d$=s$: GO SUB 9500: GO SUB 9000
+9360 RETURN
+#: install update
+# v = the number in s$, or -1 when s$ holds anything but digits and spaces
+9400 LET v=0: LET bd=1
+9410 IF LEN s$=0 THEN GO TO 9450
+9420 FOR i=1 TO LEN s$: LET cc=CODE s$(i)
+9430 IF cc>=48 AND cc<=57 THEN LET v=v*10+cc-48: IF bd=1 THEN LET bd=0
+9435 IF cc>32 AND (cc<48 OR cc>57) THEN LET bd=2
+9440 NEXT i
+9450 IF bd>0 THEN LET v=-1
+9460 RETURN
+#: all
+# d$ without its trailing spaces and control codes
+9500 IF LEN d$=0 THEN RETURN
+9510 FOR i=LEN d$ TO 1 STEP -1: IF d$(i)>" " THEN GO TO 9530
+9520 NEXT i: LET d$="": RETURN
+9530 LET d$=d$( TO i): RETURN
+# wait until no key has been down for half a second; d$ = "<key down on entry>,<passes>"
+9600 LET kd=0: LET kn=0: LET kc=0
+9610 LET v=IN 254: LET v=v-32*INT (v/32)
+9620 IF v<>31 THEN LET kc=0: IF kn=0 THEN LET kd=1
+9630 IF v=31 THEN LET kc=kc+1
+9640 LET kn=kn+1: IF kc<25 AND kn<1500 THEN PAUSE 1: GO TO 9610
+9650 LET d$=STR$ kd+","+STR$ kn: RETURN
+# the handler for an error nothing else traps
+9700 ON ERROR LET e$=ERROR$: GO TO 7900
+9710 RETURN
+#: install update
+# copy a$ to z$, replacing z$; e$ holds the error text
+9800 LET e$="": ON ERROR GO TO 9820
+9810 ERASE z$
+9820 ON ERROR LET e$=ERROR$: GO TO 9840
+9830 COPY a$ TO z$
+9840 GO SUB 9700: POKE 23692,255: RETURN
+# erase z$ if it is there
+9850 ON ERROR GO TO 9870
+9860 ERASE z$
+9870 GO SUB 9700: RETURN
+#: all
+# poll for the report: q$ = the report, h$ = its first line; q$ empty after a minute
+9900 LET q$="": LET h$="": POKE 23692,255: PRINT "Waiting for the Pi"
+9910 FOR b=1 TO 20
+9920 PAUSE 150
+9930 LET s$=""
+9940 .p3 -a s$ "cat /ram/joshua.rep 2>/dev/null; echo ."
+9950 GO SUB 9300
+9960 IF LEN d$>=5 THEN IF d$(LEN d$-4 TO )="END"+CHR$ 13+"." THEN LET q$=d$( TO LEN d$-1): LET b=20
+9970 NEXT b
+9980 IF q$="" THEN RETURN
+9985 FOR i=1 TO LEN q$: IF q$(i)=CHR$ 13 THEN LET h$=q$( TO i-1): LET i=LEN q$
+9990 NEXT i: LET m$="rep": LET d$=h$: GO SUB 9000: RETURN
+9999 REM end

@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: MIT
+# Board check menu for the tick-driven speech library. Plain-text NextBASIC:
+# build-next.ps1 -Target examples makes build\nb.bas from it and card.ps1 copies
+# it to the card with SPEAK and ticker.bin. Run it from the Browser; one key per
+# action. ticker.bin entries: 32768 start, 32771 say 1000 bytes, 32774 port
+# 0x243B check with speech, 32777 interrupts off for 15 s, 32780 flags * 256 +
+# state, 32783 port 0x243B control; 32786 holds the tick milliseconds; 32787
+# says a sentence and colours the word heard on line 0, 32790 holds how many
+# times the word changed and 32791 is 1 while the colouring runs.
+# NR 5 reads back the 50/60 Hz bit as last taken up at a frame sync, so line 1540
+# waits 3 frames after the write before the ticker and the menu read it.
+# No ON ERROR: a BASIC or dot command error shows as its own report.
+#autostart 10
+10 CLEAR 32767: LOAD "ticker.bin" CODE 32768: LET t=0
+20 BORDER 7: CLS : PRINT "Joshua tick library check": PRINT
+30 PRINT "1 speak": PRINT "2 speak and wait": PRINT "3 start ticker": PRINT "4 say 1000 bytes"
+40 PRINT "5 switch 50/60 Hz": PRINT "6 port 243B check": PRINT "7 DI 15 s, then say": PRINT "8 show state": PRINT "9 start, say when up": PRINT "0 colour the words"
+50 PRINT : PRINT "ticker ";: IF t THEN PRINT "running"
+55 IF NOT t THEN PRINT "not started"
+60 PRINT "Key?"
+70 LET k$=INKEY$: IF k$<"0" OR k$>"9" THEN GO TO 70
+80 IF INKEY$<>"" THEN GO TO 80
+90 CLS : PRINT "Action ";k$: GO TO 1000+100*VAL k$
+1000 IF NOT t THEN GO TO 2150
+1005 GO SUB 2400
+1010 CLS : PRINT "Shall we play a game?": PRINT : LET r=USR 32787: PRINT "say returned ";r: IF r THEN GO TO 2000
+1020 IF PEEK 32791 THEN GO TO 1020
+1030 PRINT "word changes ";PEEK 32790: GO TO 2000
+1100 IF t THEN GO TO 2100
+1110 ../SPEAK Hello from the speak command
+1120 PRINT "speak returned": GO TO 2000
+1200 IF t THEN GO TO 2100
+1210 ../SPEAK -w This one waits until the speech has finished
+1220 PRINT "speak -w returned": GO TO 2000
+1300 RANDOMIZE USR 32768: LET t=1: PRINT "started, tick ms ";PEEK 32786: GO SUB 2300: GO TO 2000
+1400 IF NOT t THEN GO TO 2150
+1410 GO SUB 2300: LET r=USR 32771: PRINT "say returned ";r: GO SUB 2400: GO TO 2000
+1500 IF NOT t THEN GO TO 2150
+1510 LET h=%REG 5&4
+1520 IF h=0 THEN REG 5,%REG 5|4
+1530 IF h<>0 THEN REG 5,%REG 5&@11111011
+1540 PAUSE 3: RANDOMIZE USR 32768: LET n=%REG 5: PRINT "NR 5 = ";n;", tick ms ";PEEK 32786: GO SUB 2300: GO TO 2000
+1600 IF NOT t THEN GO TO 2150
+1610 GO SUB 2300: LET c=USR 32783: PRINT "control ";c: LET r=USR 32774: PRINT "with speech ";r: GO TO 2000
+1700 IF NOT t THEN GO TO 2150
+1710 GO SUB 2300: PRINT "interrupts off for 15 s": RANDOMIZE USR 32777
+1720 LET r=USR 32771: PRINT "say returned ";r: GO SUB 2400: GO TO 2000
+1800 GO SUB 2300: GO TO 2000
+1900 RANDOMIZE USR 32768: LET t=1: LET p=9: PRINT "no key needed; states:"
+1910 LET s=USR 32780: LET s=s-256*INT (s/256): IF s<>p THEN PRINT s;" ";: LET p=s
+1920 IF s=1 OR s=3 THEN GO TO 1910
+1930 PRINT : IF s<>2 THEN PRINT "gave up": GO TO 2000
+1940 LET r=USR 32771: PRINT "say returned ";r: GO SUB 2400: GO TO 2000
+2000 PRINT : PRINT "Any key for the menu."
+2010 IF INKEY$="" THEN GO TO 2010
+2020 IF INKEY$<>"" THEN GO TO 2020
+2030 GO TO 20
+2100 PRINT "Not while the ticker runs.": PRINT "Reset the Next first.": GO TO 2000
+2150 PRINT "Press 3 first.": GO TO 2000
+2300 LET s=USR 32780: PRINT "state ";s-256*INT (s/256);" flags ";INT (s/256): RETURN
+2400 LET i=0
+2410 LET i=i+1: BORDER i-8*INT (i/8): LET s=USR 32780: IF s>=256 THEN GO TO 2410
+2420 BORDER 7: PRINT "speech ended, state ";s: RETURN

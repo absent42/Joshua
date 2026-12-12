@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: MIT
+# Board checks for speech_restart, the tick cost and a Pi reboot. Plain-text
+# NextBASIC: tests/board/owed-card.ps1 makes owed.bas from it and stages it with
+# tickcheck.bin (tests/board/asm/tickcheck.asm). Started with ENTER on owed.bas in
+# the Browser. Records "name=value" ended by CHR$ 30 go to l$, saved to owed1.dat,
+# owed2.dat ... in the starting folder; tests/board/probe_read.py --log reads one.
+#   Leg T: ticks timed in raster lines at 3.5 MHz with contention off: the open,
+#          then 1000 bytes of text. T.fl = raster lines in a frame.
+#   Leg R: the daemon stopped until DOWN, then started; the frame handler calls
+#          speech_restart in place of a tick, then a sentence is said.
+#   Leg P: the handler off; UART status bits counted while the Pi reboots.
+#autostart 10
+10 CLEAR 32767: RUN AT 3: CLS : PRINT "Joshua owed checks": PRINT "Press no key until asked.": PRINT
+20 LET l$="": LET k=0: LET e$="": LET d$=""
+30 ; w$ = the starting folder with its drive, ending in /
+40 DIM c$(300): ON ERROR LET e$="E "+ERROR$: CLOSE #4: GO TO 60
+50 CLOSE #4: OPEN #4,"v>c$": PWD #4: CLOSE #4
+60 ON ERROR
+70 LET d$=c$: GO SUB 9500: LET w$=d$
+80 IF LEN w$<3 THEN PRINT "Cannot read the folder": PRINT e$: PRINT "Press any key.": PAUSE 0: GO TO 9999
+90 IF w$(LEN w$)<>"/" THEN LET w$=w$+"/"
+95 LOAD w$+"tickcheck.bin" CODE 32768
+100 ; leg T: tick cost
+110 RUN AT 0: REG 8,%REG 8|64: POKE 32786,0
+120 LET f=USR 32768: LET m$="T.fl": LET d$=STR$ f: GO SUB 9000
+130 PRINT "states ";: LET g=2: LET z=1500: GO SUB 8600
+140 LET m$="T.state": LET d$=STR$ s: GO SUB 9000
+150 IF s<>2 THEN LET m$="T.err": LET d$=STR$ (USR 32780): GO SUB 9000: GO TO 9800
+160 LET m$="T.open": LET d$=STR$ PEEK 32786: GO SUB 9000
+170 POKE 32786,0: LET r=USR 32771: LET m$="T.sayst": LET d$=STR$ r: GO SUB 9000
+180 LET z=3000: GO SUB 8700
+190 LET m$="T.say": LET d$=STR$ PEEK 32786: GO SUB 9000
+195 LET m$="T.sent": LET d$=STR$ (1-b): GO SUB 9000
+198 RUN AT 3: REG 8,%REG 8&@10111111: GO SUB 9100
+200 ; leg R: speech_restart from the frame handler
+210 PRINT : PRINT "Claude: daemon stop.": PRINT "Then press a key.": GO SUB 8800
+220 LET r=USR 32774: LET m$="R.sayst": LET d$=STR$ r: GO SUB 9000
+230 PRINT "states ";: LET g=4: LET z=10000: GO SUB 8600
+240 LET m$="R.down": LET d$=STR$ s: GO SUB 9000
+250 LET m$="R.err": LET d$=STR$ (USR 32780): GO SUB 9000
+255 LET m$="R.secs": LET d$=STR$ INT (u/50): GO SUB 9000: GO SUB 9100
+260 IF s<>4 THEN GO TO 9800
+270 PRINT : PRINT "Claude: daemon start.": PRINT "Then press a key.": GO SUB 8800
+280 POKE 32787,1: PRINT "states ";: LET g=2: LET z=1500: GO SUB 8600
+290 LET m$="R.state": LET d$=STR$ s: GO SUB 9000
+300 LET m$="R.calls": LET d$=STR$ PEEK 32788: GO SUB 9000
+310 LET m$="R.arm": LET d$=STR$ PEEK 32787: GO SUB 9000
+320 IF s<>2 THEN GO SUB 9100: GO TO 9800
+330 LET r=USR 32774: LET m$="R.say2": LET d$=STR$ r: GO SUB 9000
+340 LET z=1000: GO SUB 8750
+350 LET m$="R.flags": LET d$=STR$ f: GO SUB 9000: GO SUB 9100
+400 ; leg P: status bits while the Pi reboots
+410 LET r=USR 32783
+420 PRINT : PRINT "Claude: reboot the Pi.": PRINT "Press a key when Claude": PRINT "says the Pi is up."
+430 IF INKEY$<>"" THEN GO TO 430
+440 OUT $153B,$40: OUT $163B,$98: OUT $163B,$18
+450 LET n=0: LET s5=0: LET s6=0: LET s7=0: LET ov=0: LET t0=PEEK 23672+256*PEEK 23673: LET c=0
+460 LET s=IN $133B
+470 IF s>=128 THEN LET s7=s7+1: LET s=s-128
+480 IF s>=64 THEN LET s6=s6+1: LET s=s-64
+490 IF s>=32 THEN LET s5=s5+1: LET s=s-32
+500 IF s-8*INT (s/8)>=4 THEN LET ov=ov+1
+510 IF s-2*INT (s/2)=1 THEN LET v=IN $143B: LET n=n+1
+520 LET u=PEEK 23672+256*PEEK 23673-t0: IF u<0 THEN LET u=u+65536
+530 IF u>=50 THEN LET c=c+1: LET t0=t0+50: PRINT AT 21,0;c;" s ";n;" bytes  ";
+540 IF INKEY$="" THEN GO TO 460
+550 PRINT : LET m$="P.secs": LET d$=STR$ c: GO SUB 9000
+560 LET m$="P.n": LET d$=STR$ n: GO SUB 9000
+570 LET m$="P.s5": LET d$=STR$ s5: GO SUB 9000
+580 LET m$="P.s6": LET d$=STR$ s6: GO SUB 9000
+590 LET m$="P.s7": LET d$=STR$ s7: GO SUB 9000
+600 LET m$="P.ov": LET d$=STR$ ov: GO SUB 9000
+610 GO TO 9900
+8600 ; wait for state g, at most z frames; prints each state seen; s = the last state, u = frames
+8610 LET p=9: LET t0=PEEK 23672+256*PEEK 23673
+8620 LET s=USR 32777: LET s=s-256*INT (s/256): IF s<>p THEN PRINT s;" ";: LET p=s
+8630 GO SUB 8900: IF s=g THEN PRINT : RETURN
+8640 IF u<z THEN GO TO 8620
+8650 PRINT : RETURN
+8700 ; wait until flags bit 0 is clear (all sent), at most z frames; b = the bit
+8710 LET t0=PEEK 23672+256*PEEK 23673
+8720 LET f=INT (USR 32777/256): LET b=f-2*INT (f/2): IF b=0 THEN RETURN
+8730 GO SUB 8900: IF u<z THEN GO TO 8720
+8740 RETURN
+8750 ; wait until no flag is set (speech heard), at most z frames; f = the flags
+8760 LET t0=PEEK 23672+256*PEEK 23673
+8770 LET f=INT (USR 32777/256): IF f=0 THEN RETURN
+8780 GO SUB 8900: IF u<z THEN GO TO 8770
+8790 RETURN
+8800 ; wait for a key press
+8810 IF INKEY$<>"" THEN GO TO 8810
+8820 IF INKEY$="" THEN GO TO 8820
+8830 RETURN
+8900 ; u = frames since t0
+8910 LET u=PEEK 23672+256*PEEK 23673-t0: IF u<0 THEN LET u=u+65536
+8920 RETURN
+9000 ; add the record m$=d$ and show it
+9010 LET l$=l$+m$+"="+d$+CHR$ 30: POKE 23692,255: PRINT m$;" ";d$
+9020 RETURN
+9100 ; save all records so far to the next owedN.dat in the starting folder
+9110 LET k=k+1: LET f$=w$+"owed"+STR$ k+".dat": DIM r$(LEN l$): LET r$=l$
+9120 SAVE f$ DATA r$()
+9130 POKE 23692,255: RETURN
+9500 ; d$ without its trailing spaces and control codes
+9510 FOR i=LEN d$ TO 1 STEP -1: IF d$(i)>" " THEN GO TO 9530
+9520 NEXT i: LET d$="": RETURN
+9530 LET d$=d$( TO i): RETURN
+9800 RUN AT 3: REG 8,%REG 8&@10111111: LET r=USR 32783: LET m$="stopped": LET d$="1": GO SUB 9000
+9900 LET m$="end": LET d$="1": GO SUB 9000: GO SUB 9100: PRINT : PRINT "Done. Results saved."
+9999 REM end

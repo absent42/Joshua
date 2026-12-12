@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: MIT
+# Tests on push and pull request: the Next build and tests/next on the runner,
+# tests/pi in the dev container. Tests needing a ROM, emulator, z88dk or the
+# board skip. Publishes nothing.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  next:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SJASMPLUS_TAG: v1.24.1
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build sjasmplus
+        run: |
+          git clone --recursive --depth 1 --branch "$SJASMPLUS_TAG" https://github.com/z00m128/sjasmplus.git "$RUNNER_TEMP/sjasmplus"
+          make -C "$RUNNER_TEMP/sjasmplus" -j"$(nproc)"
+          echo "SJASMPLUS=$RUNNER_TEMP/sjasmplus/sjasmplus" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Build the Next code
+        shell: pwsh
+        run: scripts/build-next.ps1
+
+      - name: Test the Next code
+        env:
+          FULL_SUITE: '1'
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest -q tests/next
+
+  pi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the dev container
+        run: docker build -t joshua-dev -f pi/Dockerfile.dev pi
+
+      - name: Test the Pi code
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e FULL_SUITE=1 joshua-dev \
+            sh -c "sh pi/scripts/fetch-espeak.sh && sh pi/scripts/fetch-pico.sh && make -C pi host && python3 -m pytest -q -p no:cacheprovider tests/pi"

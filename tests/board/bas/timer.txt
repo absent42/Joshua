@@ -1,0 +1,13 @@
+10 REM frames for .speak args, less the frames for .speak -z (load and parse)
+20 INPUT "CPU speed 0-3? ";v: INPUT "Runs? ";n: INPUT "Arguments? "; LINE c$
+30 RUN AT v
+40 ON ERROR GO TO 60
+50 TIME: .speak -z
+60 LET b=TIME: ON ERROR
+70 FOR k=1 TO n
+80 LET e$="": ON ERROR LET e$=ERROR$: GO TO 100
+90 TIME: .$ speak c$
+100 LET t=TIME: ON ERROR
+110 PRINT k;": ";t-b;" frames ";e$
+120 NEXT k
+130 PRINT "Baseline ";b;" frames": RUN AT 3

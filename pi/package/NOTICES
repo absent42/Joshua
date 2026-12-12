@@ -1,0 +1,183 @@
+Joshua Pi package - third-party notices
+
+Joshua (joshuad, joshua, install scripts): GPL-3.0-or-later. Licence text in
+LICENSE-GPL3.
+
+No speech ROM is distributed with Joshua. The CTS256A-AL2, SP0256-AL2,
+SP0256-012 and Currah MicroSpeech ROMs that some features use are supplied
+by the user.
+
+eSpeak NG 1.52.0
+  Licence: GPL-3.0-or-later
+  Copyright (C) 2005 to 2013 Jonathan Duddington
+  Copyright (C) 2013 onwards Reece H. Dunn and other eSpeak NG contributors
+  The Klatt synthesiser in it is based on a re-implementation
+  (c) 1993,94 Jon Iles and Nick Ing-Simmons.
+  Project: https://github.com/espeak-ng/espeak-ng
+  Linked statically into joshuad. The voice data in espeak-ng-data is built
+  from the same source, limited to the en, fr, de, es and it languages.
+  Source: the file pi/third_party/espeak-ng-1.52.0.tar.gz in the
+  joshua-pi-<version>-src.tar.gz archive published with this release. Its licence texts are in COPYING,
+  COPYING.APACHE, COPYING.BSD2 and COPYING.UCD at the top of that tarball.
+  COPYING.BSD2 covers src/compat/getopt.c, which is not part of this build.
+
+SVOX Pico (jpwhiting/svox-pico, commit 422a3bb69d5f49f9f791b73d72ea7d8aff78d150)
+  Licence: Apache-2.0. Licence text and notice in NOTICE-SVOX-PICO.
+  Copyright (C) 2008-2009 SVOX AG, Baslerstr. 30, 8048 Zuerich, Switzerland
+  Copyright (c) 2009, The Android Open Source Project
+  Project: https://github.com/jpwhiting/svox-pico, from the Android Open
+  Source Project (platform/external/svox).
+  The library in lib is linked statically into joshuad. The language files
+  in pico (en-GB_ta.bin, en-GB_kh0_sg.bin) are its en-GB data, unchanged,
+  published by the Android Open Source Project under Apache-2.0.
+  Source: the file pi/third_party/svox-pico-422a3bb.tar.gz in the
+  joshua-pi-<version>-src.tar.gz archive published with this release.
+
+UCD Tools (libucd, bundled with eSpeak NG 1.52.0 in src/ucd-tools)
+  Licence: GPL-3.0-or-later
+  Copyright (C) 2012-2018 Reece H. Dunn
+  Copyright (C) 2012-2018, 2021 Reece H. Dunn
+  Copyright (C) 2017-2018 Reece H. Dunn
+  Linked statically into joshuad. Its tables are generated from the Unicode
+  Character Database, licensed under the Unicode Terms of Use (COPYING.UCD
+  in the eSpeak NG tarball), whose notice follows.
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2018 Unicode, Inc. All rights reserved.
+Distributed under the Terms of Use in http://www.unicode.org/copyright.html.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Unicode data files and any associated documentation
+(the "Data Files") or Unicode software and any associated documentation
+(the "Software") to deal in the Data Files or Software
+without restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, and/or sell copies of
+the Data Files or Software, and to permit persons to whom the Data Files
+or Software are furnished to do so, provided that either
+(a) this copyright and permission notice appear with all copies
+of the Data Files or Software, or
+(b) this copyright and permission notice appear in associated
+Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT OF THIRD PARTY RIGHTS.
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS
+NOTICE BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL
+DAMAGES, OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE,
+DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THE DATA FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder
+shall not be used in advertising or otherwise to promote the sale,
+use or other dealings in these Data Files or Software without prior
+written authorization of the copyright holder.
+
+End of the Unicode notice.
+
+GmEsoft/SP0256_CTS256A-AL2 (commit 7d10f77af79be549429b3371b9945b91bc1d5b49)
+  Licence: GPL-2.0-or-later
+  Copyright (c) 1998-2000, Joseph Zbiciak
+  Changes by Michel Bernard (GmEsoft)
+  Project: https://github.com/GmEsoft/SP0256_CTS256A-AL2
+  The exact SP0256 emulation in joshuad (sp0256_exact.c, sp0256_exact.h) is
+  ported from sp0256.c and sp0256.h in the SP0256 directory of that project. It is
+  linked into joshuad, which is used under GPL-3.0-or-later (licence text in
+  LICENSE-GPL3). The source is in the joshua-pi-<version>-src.tar.gz archive
+  published with this release.
+
+pico-speek (commit 0207922)
+  Licence: MIT
+  Copyright 2026 Memotech-Bill
+  Project: https://github.com/Memotech-Bill/pico-speek
+  The SP0256 engine's sample loop is ported from sp0256lib/sp0256.c and its
+  allophone table is sp0256lib/sp0256_al.c unchanged. The project states that
+  the table's filter settings were generated from a modified version of the
+  GmEsoft model (https://github.com/GmEsoft/SP0256_CTS256A-AL2), and that it
+  provides the 64 allophones of the SP0256-AL2 and numbers from the SP0256-012.
+  Licence text:
+
+Copyright 2026 Memotech-Bill
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+MAME (commit 8297953c92403285f5d779c898c1de3e15697c7c)
+  Licence: BSD-3-Clause
+  Copyright Frank Palazzolo, Aaron Giles, Jonathan Gevaryahu, Raphael Nabet,
+  Couriersud, Michael Zapf (src/devices/sound/tms5220.cpp)
+  Copyright Frank Palazzolo, Couriersud, Jonathan Gevaryahu
+  (src/devices/sound/tms5110r.hxx)
+  Copyright hap, Tim Lindner (src/devices/cpu/tms7000: tms7000.cpp,
+  tms7000.h, tms7000op.cpp)
+  Project: https://github.com/mamedev/mame
+  The TMS5220 engine's generator is ported from src/devices/sound/tms5220.cpp
+  and its coefficient tables are taken from src/devices/sound/tms5110r.hxx
+  unchanged. The TMS7000 CPU core (tms7000.c, tms7000.h), which runs the
+  user-supplied CTS256A-AL2 program, is ported from the files named above.
+  Licence text:
+
+Copyright (c) Frank Palazzolo, Aaron Giles, Jonathan Gevaryahu, Raphael Nabet,
+Couriersud, Michael Zapf (tms5220.cpp)
+Copyright (c) Frank Palazzolo, Couriersud, Jonathan Gevaryahu (tms5110r.hxx)
+Copyright (c) hap, Tim Lindner (tms7000.cpp, tms7000.h, tms7000op.cpp)
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+musl libc (as packaged in Alpine Linux 3.23)
+  Licence: MIT
+  Copyright (C) 2005-2020 Rich Felker, et al.
+  Project: https://musl.libc.org
+  Linked statically into JSPI, the receiver the Next's installer sends to
+  the Pi. joshuad and joshua use the Pi's own musl and hold none of it.
+  Licence text:
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

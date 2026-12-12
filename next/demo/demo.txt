@@ -1,0 +1,156 @@
+# SPDX-License-Identifier: MIT
+# Joshua speech demo for the release folder: a menu of the engines and voices.
+# Started with ENTER on demo.bas in the Browser; needs Joshua installed.
+# Plain-text NextBASIC: scripts/build-next.ps1 puts an autostart at line 1 and a line 1
+# in front (LET t=0; t=1 in the test build dtest.bas) and scripts/nextbas.py makes
+# demo.bas from it. The test build saves a one-byte file dm<n> at the n-th menu,
+# df<item>1 or df<item>2 when a line of an item does not play (no answer from the Pi,
+# or the Pi answered), and dk when item 6 ends.
+# Items 1 to 5 and 7 read their lines from DATA: .speak options, text, what the line needs.
+# A line that fails with a dot command error (ERROR 100) is followed by .speak -q: an
+# error there means no answer from the Pi, the daemon or .speak, and the item ends;
+# no error means the engine, voice or ROM is missing, which is printed, and the item
+# goes on. Any other error, BREAK included, goes back to the menu.
+# ON ERROR keeps a handler to the GO SUB level that set it, and in force after it has
+# fired. So the menu, the items and their traps run at the top level by GO TO, and
+# each trap is followed by the menu's handler again. An error that the menu itself
+# repeats loops there: only dtest's SAVE can, on a full or read-only card.
+10 RUN AT 3: BORDER 0: PAPER 0: INK 7: BRIGHT 0: FLASH 0: INVERSE 0: OVER 0: CLS
+20 LET nm=0: LET it=0: LET f=0: LET g=0: LET mk=0: LET e$="": LET w$="": LET fm=20
+30 IF INT (REG 5/4)-2*INT (REG 5/8)=1 THEN LET fm=50/3
+# the menu; fm = ms per frame, from the 50/60 Hz bit of NR 0x05
+100 CLS : LET nm=nm+1: ON ERROR LET e$=ERROR$: GO TO 100
+110 INK 4: PRINT "Joshua speech demo": INK 7: PRINT
+120 PRINT "1 eSpeak NG languages"
+130 PRINT "2 eSpeak NG variants and Klatt"
+140 PRINT "3 SP0256 text"
+150 PRINT "4 SP0256 allophone names"
+160 PRINT "5 SP0256 ROM voices"
+170 PRINT "6 Kept link and speaking flag"
+175 PRINT "7 Talkie words"
+180 PRINT "Q Quit": PRINT
+190 PRINT "Press a key. Items 3 and 5 need": PRINT "speech ROMs on the Pi, item 7": PRINT "the talkie folder.": PRINT "BREAK stops and comes back here."
+200 IF e$<>"" THEN PRINT : INK 6: LET w$="Stopped: "+e$: GO SUB 7000: INK 7: LET e$=""
+210 IF t=1 THEN SAVE "dm"+STR$ nm CODE 16384,1
+220 GO SUB 8000
+230 PAUSE 0: LET a$=INKEY$
+240 IF a$="q" OR a$="Q" THEN GO TO 9000
+250 IF a$<"1" OR a$>"7" THEN GO TO 230
+260 LET it=CODE a$-48: CLS : POKE 23692,255
+270 IF it=6 THEN GO TO 2000
+280 RESTORE 5000+100*it: GO TO 1000
+290 PRINT : POKE 23692,255: PRINT "Press a key for the menu."
+300 GO SUB 8000: PAUSE 0: GO TO 100
+# items 1 to 5: play the DATA lines from the RESTORE point until ""; f = error code
+1000 READ o$: IF o$="" THEN GO TO 290
+1010 READ s$,n$: GO SUB 8000
+1020 INK 5: LET w$=".speak -w "+o$: GO SUB 7000: INK 7: LET w$=s$: GO SUB 7000
+1030 LET t$="-w "+o$+" "+s$: LET f=0: ON ERROR LET f=ERROR: GO TO 1050
+1040 .$ speak t$
+1050 ON ERROR LET e$=ERROR$: GO TO 100
+1060 IF f=0 THEN GO TO 1000
+1070 IF f<>100 THEN LET e$=ERROR$: GO TO 100
+1080 GO SUB 1100: IF e$<>"" THEN GO TO 100
+1090 IF g=0 THEN GO TO 1000
+1095 GO TO 290
+# a line did not play: .speak -q under a trap of this level; g = its error code, 0 when
+# the Pi answered; e$ set for an error other than a dot command's; n$ = the line's need
+1100 LET g=0: ON ERROR LET g=ERROR: GO TO 1120
+1110 .speak -q
+1120 ON ERROR
+1130 IF g<>0 AND g<>100 THEN LET e$=ERROR$: RETURN
+1140 INK 6: IF g=100 THEN LET w$="No answer. Is the Pi started and Joshua installed?": GO SUB 7000
+1150 IF g=0 THEN LET w$="Not played: needs "+n$+".": GO SUB 7000
+1160 INK 7: IF t=1 THEN LET mk=2-(g=100): SAVE "df"+STR$ it+STR$ mk CODE 16384,1
+1170 RETURN
+# stop the speech: .speak -q, an error ignored
+1200 ON ERROR GO TO 1220
+1210 .speak -q
+1220 ON ERROR
+1230 RETURN
+# item 6: the line is queued over a kept link, then typed while -b s says it is
+# still speaking; s$ is in 32-column pieces so the typing breaks between words
+2000 GO SUB 8000: LET i=0: LET n$="eSpeak NG": LET s$="I type this line as I say it,   "+"and the speaking flag tells me  "+"when I have finished."
+2010 INK 5: LET w$=".speak -k -e es -v en -- ...": GO SUB 7000: LET w$=".speak -k -b s, until %s is 0": GO SUB 7000: INK 7: PRINT
+2020 LET t$="-k -e es -v en -- "+s$: LET f=0: ON ERROR LET f=ERROR: GO TO 2040
+2030 .$ speak t$
+2040 ON ERROR LET e$=ERROR$: GO TO 100
+2045 IF f<>0 THEN GO TO 2195
+2050 LET i=0: LET k=0: LET ft=0
+2060 LET f=0: LET f0=PEEK 23672: ON ERROR LET f=ERROR: GO TO 2080
+2070 .speak -k -b s
+2080 LET f1=PEEK 23672: ON ERROR LET e$=ERROR$: GO TO 100
+2085 IF f<>0 THEN GO TO 2195
+2090 LET ft=ft+f1-f0+256*(f1<f0): LET k=k+1: LET b=%s: PRINT #0;AT 1,0;"%s = ";b;"  "
+2100 IF b=0 THEN GO TO 2130
+2110 IF i<LEN s$ THEN LET i=i+1: PRINT s$(i);: PAUSE 2
+2120 GO TO 2060
+2130 IF i<LEN s$ THEN PRINT s$(i+1 TO );
+2140 PRINT : PRINT : POKE 23692,255: PRINT k;" checks of %s, about ";INT (ft*fm/k+.5);" ms"
+2150 PRINT "each over the kept link.": IF t=1 THEN SAVE "dk" CODE 16384,1
+2160 GO TO 290
+# item 6 failed: a dot command error is checked as for items 1 to 5 and ends the item;
+# any other error stops the speech and goes back to the menu
+2195 IF i>0 THEN PRINT
+2200 IF f=100 THEN GO SUB 1100: IF e$="" THEN GO TO 290
+2210 IF f<>100 THEN LET e$=ERROR$
+2220 GO SUB 1200: GO TO 100
+# item 1: eSpeak NG languages (the Pi package holds en, fr, de, es and it)
+5100 DATA "-e es -v en","Hello, I am Joshua, and this is English.","eSpeak NG"
+5110 DATA "-e es -v en-us","Hi, this is English as it is spoken in America.","eSpeak NG"
+5120 DATA "-e es -v fr","Bonjour, je suis Joshua, et je parle francais.","eSpeak NG"
+5130 DATA "-e es -v de","Guten Tag, ich bin Joshua, und ich spreche Deutsch.","eSpeak NG"
+5140 DATA "-e es -v es","Hola, soy Joshua, y hablo espanol.","eSpeak NG"
+5150 DATA "-e es -v it","Ciao, sono Joshua, e parlo italiano.","eSpeak NG"
+5190 DATA ""
+# item 2: eSpeak NG variants, then the Klatt synthesiser
+5200 DATA "-e es -v en+m3","Variant m 3, one of the male voices.","eSpeak NG"
+5210 DATA "-e es -v en+f2","Variant f 2, one of the female voices.","eSpeak NG"
+5220 DATA "-e es -v en+croak","This variant is called croak.","eSpeak NG"
+5230 DATA "-e es -v en+whisper","And this one is called whisper.","eSpeak NG"
+5240 DATA "-e es -v en+klatt","This is the Klatt synthesiser, an older way to make speech.","eSpeak NG"
+5250 DATA "-e es -v en+klatt3","Klatt 3, the same synthesiser with another voice.","eSpeak NG"
+5290 DATA ""
+# item 3: English text through the CTS256A-AL2
+5300 DATA "-e sp -v table","Hello. I am reading this text through the C T S 256 A, with the table voice.","the CTS256A-AL2 ROM"
+5310 DATA "-e sp -v al2","And this is the same text with the exact A L 2.","the CTS256A-AL2 and SP0256-AL2 ROMs"
+5390 DATA ""
+# item 4: allophones by name on the table voice, which needs no ROM
+5400 DATA "-e sp -v table -a","HH1 EH LL OW PA4 WW ER1 LL DD1 PA5","the sp0256 engine"
+5410 DATA "-e sp -v table -a","#ONE #TWO #THREE #FOUR #FIVE PA5","the sp0256 engine"
+5420 DATA "-e sp -v table -a","SS PP IY CH PA4 SS IH NN1 TH AX SS IH SS PA5","the sp0256 engine"
+5490 DATA ""
+# item 5: the ROM voices: the item 4 allophones on the exact AL2, Currah, the 012
+5500 DATA "-e sp -v al2 -a","HH1 EH LL OW PA4 WW ER1 LL DD1 PA5","the SP0256-AL2 ROM"
+5510 DATA "-e sp -v currah","he(ll)(oo). (dth)is is a test.","the SP0256-AL2 and Currah ROMs"
+5520 DATA "-e sp -v 012 -x","06","the SP0256-012 ROM"
+5590 DATA ""
+# item 7: Talkie words by name from the installed Talkie vocabularies
+5700 DATA "-e tm -v acorn -a","please press the key again","the acorn vocabulary (talkie folder)"
+5710 DATA "-e tm -v ti99 -a","hello how are you","the ti99 vocabulary (talkie folder)"
+5720 DATA "-e tm -v large -a","ready check the fuel and the engine","the large vocabulary (talkie folder)"
+5790 DATA ""
+# print w$ word by word, a new line before a word that would pass column 32; after
+# a line exactly full the cursor has moved on already, so wc goes back to 0
+7000 LET wp=1: LET wc=0
+7010 IF wp>LEN w$ THEN GO TO 7080
+7020 LET wq=wp
+7030 IF wq<=LEN w$ THEN IF w$(wq)<>" " THEN LET wq=wq+1: GO TO 7030
+7040 IF wc>0 AND wc+1+wq-wp>32 THEN POKE 23692,255: PRINT : LET wc=0
+7050 IF wc>0 THEN PRINT " ";: LET wc=wc+1
+7060 PRINT w$(wp TO wq-1);: LET wc=wc+wq-wp: LET wp=wq+1
+7065 IF wc>=32 THEN LET wc=wc-32*INT (wc/32)
+7070 GO TO 7010
+7080 IF wc>0 THEN PRINT
+7090 RETURN
+# wait until no key has been down for 10 frames
+8000 LET kc=0
+8010 LET v=IN 254: LET v=v-32*INT (v/32)
+8020 IF v=31 THEN LET kc=kc+1
+8030 IF v<>31 THEN LET kc=0
+8040 IF kc<10 THEN PAUSE 1: GO TO 8010
+8050 RETURN
+9000 ON ERROR
+9010 BORDER 7: PAPER 7: INK 0: CLS : PRINT "Joshua speech demo ended."
+9020 GO TO 9999
+9999 REM end

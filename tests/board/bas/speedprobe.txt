@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: MIT
+# Speed-mismatch probe for the ZX Spectrum Next and AlpineNext. Plain-text NextBASIC:
+# scripts/nextbas.py makes speedprobe.bas from it (tests/board/speedprobe-card.ps1
+# builds and stages it). Started with ENTER on speedprobe.bas in the Browser, straight
+# after power-on. Each window sets the Pi UART as the speech library does with NR 0x7F
+# at 255 (115200, 8N1), resets its FIFOs, sends 0x15, 0x15 and "echo jspeed", then
+# reads port 0x133B for 3 s, counting status bits 7, 6, 5 and 2 on every read and
+# reading 0x143B when bit 0 is set. Records "name=value" ended by CHR$ 30 go to l$,
+# saved to speed1.dat, speed2.dat ... in the starting folder; tests/board/probe_read.py
+# --log reads one.
+#   Leg A: the Pi booting, windows A1 to A15. Leg B: matched, after .p3 -q.
+#   Leg C: Pi at 460800 (.p3 -b 3). Leg D: Pi at 1500000 (.p3 -b 7).
+#autostart 10
+10 RUN AT 3: CLS : PRINT "Joshua speed probe": PRINT "Press no key until asked.": PRINT
+# .p3 -a (v3.06) receives the reply into memory from 0xA000: y() is unused space
+# from here to 0xB000, so no variable lies there.
+12 DIM y(1+INT ((45056-PEEK 23641-256*PEEK 23642)/5))
+20 LET l$="": LET k=0: LET e$="": LET d$="": LET x$="0123456789ABCDEF"
+30 ; w$ = the starting folder with its drive, ending in /
+40 DIM c$(300): ON ERROR LET e$="E "+ERROR$: CLOSE #4: GO TO 60
+50 CLOSE #4: OPEN #4,"v>c$": PWD #4: CLOSE #4
+60 ON ERROR
+70 LET d$=c$: GO SUB 9500: LET w$=d$
+80 IF LEN w$<3 THEN PRINT "Cannot read the folder": PRINT e$: PRINT "Press any key.": PAUSE 0: GO TO 9999
+90 IF w$(LEN w$)<>"/" THEN LET w$=w$+"/"
+100 ; leg A: the Pi booting
+110 REG 127,255: GO SUB 8000
+120 FOR a=1 TO 15: LET n$="A"+STR$ a: GO SUB 8200: NEXT a
+130 GO SUB 9100
+200 ; leg B: matched at the speed .p3 -q finds
+210 LET q=0: FOR t=1 TO 10: REG 127,0: LET e$=""
+220 ON ERROR LET e$=ERROR$: GO TO 240
+230 .p3 -q
+240 ON ERROR
+250 LET q=REG 127: IF q<1 THEN PAUSE 250: NEXT t
+260 LET m$="B.q": LET d$=STR$ q: GO SUB 9000
+270 IF q<1 THEN LET m$="B.err": LET d$="Pi not found "+e$: GO SUB 9000: GO SUB 9100: PRINT "Pi not found.": GO TO 9900
+280 REG 127,255: GO SUB 8000: LET n$="B": GO SUB 8200: REG 127,q
+290 GO SUB 9100
+300 PRINT : PRINT "Press C for legs C and D,": PRINT "any other key to end."
+310 IF INKEY$<>"" THEN GO TO 310
+320 LET k$=INKEY$: IF k$="" THEN GO TO 320
+330 IF k$<>"c" AND k$<>"C" THEN GO TO 9900
+400 ; legs C and D: the Pi at another speed, the Next back at 115200 as after a reset
+410 LET n$="C": LET b=3: GO SUB 7000
+420 LET n$="D": LET b=7: GO SUB 7000
+430 GO TO 9900
+7000 ; one mismatch leg: n$ = leg, b = the .p3 -b speed index
+7010 LET e$=""
+7020 ON ERROR LET e$=ERROR$: GO TO 7040
+7025 IF b=7 THEN GO TO 7035
+7030 .p3 -b 3
+7032 GO TO 7040
+7035 .p3 -b 7
+7040 ON ERROR
+7050 IF e$<>"" THEN LET m$=n$+".err": LET d$="-b "+e$: GO SUB 9000: GO SUB 9100: PRINT "Error: ";e$: GO TO 9900
+7060 LET m$=n$+".r7f": LET d$=STR$ (REG 127): GO SUB 9000
+7070 LET s$=""
+7080 ON ERROR LET e$=ERROR$: GO TO 7100
+7090 .p3 -a s$ echo ok
+7100 ON ERROR
+7110 LET d$=s$: GO SUB 9500: LET m$=n$+".ok": GO SUB 9000
+7120 IF e$<>"" THEN LET m$=n$+".err": LET d$="-a "+e$: GO SUB 9000: GO SUB 9100: PRINT "Error: ";e$: GO TO 9900
+7130 REG 127,255: GO SUB 8000: GO SUB 8200: GO SUB 9100
+7140 PRINT : PRINT "Reset the Pi console,": PRINT "then press a key."
+7150 IF INKEY$<>"" THEN GO TO 7150
+7160 IF INKEY$="" THEN GO TO 7160
+7170 REG 127,0: LET e$=""
+7180 ON ERROR LET e$=ERROR$: GO TO 7200
+7190 .p3 -q
+7200 ON ERROR
+7210 LET m$=n$+".q": LET d$=STR$ (REG 127): GO SUB 9000: GO SUB 9100
+7220 IF REG 127<1 THEN PRINT "Pi not found after the reset.": GO TO 9900
+7230 RETURN
+8000 ; the Pi UART at 115200, 8N1, no flow control, as speech_start sets it
+8010 OUT $153B,$40: REG $A0,%REG $A0|48: OUT $163B,$18
+8020 RESTORE 8090: FOR i=0 TO %REG $11&7: READ p: NEXT i
+8030 OUT $143B,p-128*INT (p/128): OUT $143B,INT (p/128)+128
+8040 OUT $153B,$50: OUT $153B,$40
+8050 RETURN
+8090 DATA 243,248,256,260,269,278,286,243
+8200 ; one window n$: FIFO reset, the open attempt's bytes, then 3 s of status reads
+8210 OUT $153B,$40: OUT $163B,$98: OUT $163B,$18
+8220 OUT $133B,21: PAUSE 20: OUT $133B,21: PAUSE 20
+8230 LET s$="echo jspeed"+CHR$ 10: FOR i=1 TO LEN s$: OUT $133B,CODE s$(i): NEXT i
+8240 LET n=0: LET s5=0: LET s6=0: LET s7=0: LET ov=0: LET h$=""
+8250 LET t=PEEK 23672+256*PEEK 23673
+8260 LET s=IN $133B
+8270 IF s>=128 THEN LET s7=s7+1: LET s=s-128
+8280 IF s>=64 THEN LET s6=s6+1: LET s=s-64
+8290 IF s>=32 THEN LET s5=s5+1: LET s=s-32
+8300 IF s-8*INT (s/8)>=4 THEN LET ov=ov+1
+8310 IF s-2*INT (s/2)=1 THEN LET v=IN $143B: LET n=n+1: IF n<=16 THEN LET h$=h$+x$(INT (v/16)+1)+x$(v-16*INT (v/16)+1)
+8320 LET u=PEEK 23672+256*PEEK 23673-t: IF u<0 THEN LET u=u+65536
+8330 IF u<150 THEN GO TO 8260
+8340 LET m$=n$+".n": LET d$=STR$ n: GO SUB 9000
+8350 LET m$=n$+".s5": LET d$=STR$ s5: GO SUB 9000
+8360 LET m$=n$+".s6": LET d$=STR$ s6: GO SUB 9000
+8370 LET m$=n$+".s7": LET d$=STR$ s7: GO SUB 9000
+8380 LET m$=n$+".ov": LET d$=STR$ ov: GO SUB 9000
+8390 LET m$=n$+".first": LET d$=h$: GO SUB 9000
+8400 RETURN
+9000 ; add the record m$=d$ and show its name
+9010 LET l$=l$+m$+"="+d$+CHR$ 30: POKE 23692,255: PRINT m$;" ";d$
+9020 RETURN
+9100 ; save all records so far to the next speedN.dat in the starting folder
+9110 LET k=k+1: LET f$=w$+"speed"+STR$ k+".dat": DIM r$(LEN l$): LET r$=l$
+9120 SAVE f$ DATA r$()
+9130 POKE 23692,255: RETURN
+9500 ; d$ without its trailing spaces and control codes
+9510 FOR i=LEN d$ TO 1 STEP -1: IF d$(i)>" " THEN GO TO 9530
+9520 NEXT i: LET d$="": RETURN
+9530 LET d$=d$( TO i): RETURN
+9900 LET m$="end": LET d$="1": GO SUB 9000: GO SUB 9100: PRINT : PRINT "Done. Results saved."
+9999 REM end

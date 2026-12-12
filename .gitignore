@@ -1,0 +1,13 @@
+.tmp/
+.claude/
+CLAUDE.md
+.superpowers/
+__pycache__/
+docs/dev
+tools/
+.venv
+build/
+pi/third_party/
+tests/out/
+roms/
+local.env

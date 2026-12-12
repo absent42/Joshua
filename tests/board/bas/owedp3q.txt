@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Speed leg, last step: does what the message says, .p3 -q, then runs .speak.
+# tests/board/owed-card.ps1 stages it as p3q.bas.
+#autostart 10
+10 CLS : PRINT "Run .p3 -q": PRINT
+20 .p3 -q
+30 PRINT "REG 127 = ";REG 127
+40 .speak The link speed is found again
+50 PRINT "speak returned"
