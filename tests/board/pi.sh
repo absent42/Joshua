@@ -57,6 +57,9 @@ s_install() {
     done
     check status "$(rc-service joshuad status 2>&1 | sed 's/^ *\* *//')" "status: started"
     check pidfile "$(cat /run/joshuad.pid 2>/dev/null)" "$(pidof joshuad)"
+    # the installer's restart: before this script restarts the daemon itself
+    check "listening after install" "$(grep 'listening on' $LOG | tail -n 1)" \
+        "joshuad $V listening on /run/joshua.sock"
     rc-service joshuad stop >/dev/null 2>&1
     sleep 1
     check stopped "$(pidof joshuad)" ""
