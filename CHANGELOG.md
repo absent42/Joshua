@@ -4,7 +4,7 @@
 Changes to Joshua, newest first. A fix release raises the third number of the
 version, as 0.6 to 0.6.1.
 
-## 0.6.1 - not yet released
+## 0.6.1 - 2026-12-13
 
 ### Fixed
 
@@ -36,26 +36,21 @@ version, as 0.6 to 0.6.1.
 
 ## 0.6 - 2026-12-12
 
-The first release.
+Joshua v0.6: text to speech for the ZX Spectrum Next via the Pi Zero accelerator
 
-- Pi daemon `joshuad` and client `joshua`, with four engines: eSpeak NG
-  (English, French, German, Spanish and Italian, with Klatt and the other
-  voice variants), SVOX Pico (British English, more languages by user
-  install), SP0256 allophones and TMS5200/5220 LPC with vocabularies and
-  streams. The sound returns to the Next over I2S.
-- Installer: `install.bas`, `update.bas` and `uninstall.bas`, run from the
-  Browser. They send the package over SPI where the Next supports it, else
-  over the UART, and install your speech ROMs, Pico languages and Talkie
-  vocabularies, refusing damaged files.
-- `.speak` dot command: text or allophones, engine, voice, pitch, speed and
-  volume options, word marks and a 256-byte buffer.
-- Currah MicroSpeech launcher: `currah.bas` and `CURRAH` run Currah programs
-  from their TAP files through a patched copy of the 48K ROM, with the Pi
-  speaking for the Currah unit.
-- Speech library for your own programs, in Z80 assembly, C with z88dk and
-  Boriel ZX Basic with NextBuild. It never waits: a game calls it from its
-  frame interrupt and queues speech as it goes. Examples, pre-built programs
-  and a demo.
-- Protocol 2, with the client kind and version in HELLO.
-- Documentation: README, user guide, reference, library guide, protocol, and
-  build and test instructions in CONTRIBUTING. Licensed under MIT and GPL 3.
+- Pi daemon joshuad and client joshua: eSpeak NG (English, French, German,
+  Spanish, Italian, Klatt and variants), SVOX Pico, SP0256 allophones and
+  TMS5200/5220 LPC with vocabularies and streams; audio returned over I2S
+- Installer: install.bas, update.bas and uninstall.bas, SPI transfer with
+  UART fallback, speech ROM install with damaged-file checks
+- .speak dot command: text, allophones, engine and voice options, speed,
+  word marks, 256-byte buffer
+- Currah MicroSpeech launcher: currah.bas and CURRAH run Currah programs
+  from TAP files through a patched copy of the 48K ROM
+- Speech library for Z80 assembly, z88dk C and Boriel ZX Basic: non-blocking,
+  tick-driven, NEXTREG start-up, queued utterances, examples and pre-built
+  programs, demo
+- Protocol 2 with HELLO client kind and version
+- Docs: README, user guide, reference, library, protocol, CONTRIBUTING,
+  licensing (MIT and GPL3)
+- Tests, PC stand-in for the Pi for jNext, CI workflow, release zip layout
