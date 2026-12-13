@@ -779,7 +779,9 @@ default, name it.
 
 eSpeak NG. The name is a voice name or language code of the eSpeak NG data
 installed, such as `en`, `en-us`, `fr` or `de`, matched without regard to
-case. The default is `en`. A variant may follow after a `+`, as in `en+f3`
+case. The default is `en`. A language code that several voices list
+selects the one with the highest priority for it in the data, so `en` and
+`en-gb` are English (Great Britain). A variant may follow after a `+`, as in `en+f3`
 or `fr+whisper`: it is the name of a file in the data's `voices/!v` folder,
 matched exactly, and is everything after the first `+`. A file is not
 accepted as a variant when its name starts with a digit or a full stop,

@@ -16,17 +16,29 @@
 #include <espeak-ng/speak_lib.h>
 
 #define DEFAULT_VOICE "en"
+/* espeak_ng_SetVoiceByName (eSpeak NG 1.52.0 voices.c) copies the name into 60 bytes: an
+   identifier, '+' and a variant of up to JP_VOICE_MAX - 2 bytes must fit. */
+#define SET_VOICE_MAX 59
+#define ID_MAX (SET_VOICE_MAX - 1 - (JP_VOICE_MAX - 2))
 
 typedef char voice_key[JP_VOICE_MAX + 1];
 
+/* A voice name or language code accepted by VOICE, with the identifier of the
+   voice it selects and that voice's priority for it (-1 for a name). */
+typedef struct {
+    voice_key key;
+    char id[ID_MAX + 1];
+    int prio;
+} voice_entry;
+
 /* Voice names and language codes accepted by VOICE; fixed after init. */
-static voice_key *keys;
+static voice_entry *keys;
 static size_t nkeys;
 /* Variant file names in voices/!v, accepted after a '+'; fixed after init. */
 static voice_key *variants;
 static size_t nvariants;
 static int rate_hz;
-static char current_voice[JP_VOICE_MAX + 1];
+static char current_voice[SET_VOICE_MAX + 1];
 
 /* Per-job state, passed to the callback as espeak_Synth user_data. */
 typedef struct {
@@ -38,20 +50,31 @@ typedef struct {
 #endif
 } job_ctx;
 
-static void add_key(const char *s)
-{
-    size_t n = strlen(s);
-    if (n == 0 || n > JP_VOICE_MAX)
-        return; /* VOICE cannot carry it */
-    memcpy(keys[nkeys++], s, n + 1);
-}
-
-static const char *find_key(const char *name)
+static const voice_entry *find_key(const char *name)
 {
     for (size_t i = 0; i < nkeys; i++)
-        if (!strcasecmp(keys[i], name))
-            return keys[i];
+        if (!strcasecmp(keys[i].key, name))
+            return &keys[i];
     return NULL;
+}
+
+/* Adds s for the voice id, or moves an existing s to id when prio is better.
+   espeak_SetVoiceByName matches names and file names, not language codes, so
+   each key is selected by the identifier of its voice. */
+static void add_key(const char *s, const char *id, int prio)
+{
+    size_t n = strlen(s), m = id ? strlen(id) : 0;
+    if (n == 0 || n > JP_VOICE_MAX || m == 0 || m > ID_MAX)
+        return; /* VOICE cannot carry it, or eSpeak cannot take it with a variant */
+    voice_entry *e = (voice_entry *)find_key(s);
+    if (e && e->prio <= prio)
+        return;
+    if (!e) {
+        e = &keys[nkeys++];
+        memcpy(e->key, s, n + 1);
+    }
+    memcpy(e->id, id, m + 1);
+    e->prio = prio;
 }
 
 static int synth_cb(short *wav, int numsamples, espeak_EVENT *events)
@@ -147,9 +170,9 @@ static int init_voices(void)
         return -1;
     for (size_t i = 0; v && v[i]; i++) {
         if (v[i]->name)
-            add_key(v[i]->name);
+            add_key(v[i]->name, v[i]->identifier, -1);
         for (const char *l = v[i]->languages; l && *l; l += strlen(l + 1) + 2)
-            add_key(l + 1);
+            add_key(l + 1, v[i]->identifier, (unsigned char)l[0]);
     }
     init_langs(v, cap);
     return find_key(DEFAULT_VOICE) ? 0 : -1;
@@ -195,9 +218,9 @@ static int find_variant(const char *name)
     return 0;
 }
 
-/* Splits name at its first '+'. 0 with *base the matched key and *variant
+/* Splits name at its first '+'. 0 with *base the matched entry and *variant
    NULL or the text after the '+'; -1 when either part is not known. */
-static int split_voice(const char *name, const char **base, const char **variant)
+static int split_voice(const char *name, const voice_entry **base, const char **variant)
 {
     char b[JP_VOICE_MAX + 1];
     const char *plus = strchr(name, '+');
@@ -253,7 +276,8 @@ static int espeak_check_param(uint8_t id, uint8_t value)
 
 static int espeak_check_voice(const char *name)
 {
-    const char *base, *variant;
+    const voice_entry *base;
+    const char *variant;
     return split_voice(name, &base, &variant);
 }
 
@@ -267,13 +291,13 @@ static int espeak_speak_text(const speech_settings *s, const char *utf8,
     fprintf(stderr, "JOSHUA_TEST espeak speak_text thread %lu\n",
             (unsigned long)pthread_self());
 #endif
-    const char *base, *variant;
-    char voice[JP_VOICE_MAX + 1];
+    const voice_entry *base;
+    const char *variant;
+    char voice[SET_VOICE_MAX + 1];
     if (split_voice(s->voice[0] ? s->voice : DEFAULT_VOICE, &base, &variant))
         return -1;
-    /* A key matched without regard to case has the length of the name given,
-       so this fits as the name did. */
-    snprintf(voice, sizeof voice, "%s%s%s", base, variant ? "+" : "", variant ? variant : "");
+    /* ID_MAX leaves room for '+' and the longest variant. */
+    snprintf(voice, sizeof voice, "%s%s%s", base->id, variant ? "+" : "", variant ? variant : "");
     if (strcmp(voice, current_voice)) {
         if (espeak_SetVoiceByName(voice) != EE_OK) {
             current_voice[0] = '\0';
