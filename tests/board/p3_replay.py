@@ -2,7 +2,7 @@
 """Replays on the real Pi, over SSH, what install.bas, update.bas and uninstall.bas do
 through .p3, and checks every reply, the report and the state the Pi is left in.
 
-  p3_replay.py --host HOST --user USER [--leg N ...] [--version 0.6]
+  p3_replay.py --host HOST --user USER [--leg N ...] [--version V]   (default: VERSION in pi/Makefile)
   The password is read from the environment variable JOSHUA_PI_PW.
 
 The .p3 command texts are read from next/install/joshua.txt, never retyped here.
@@ -148,7 +148,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", required=True)
     ap.add_argument("--user", required=True)
-    ap.add_argument("--version", default="0.6")
+    ap.add_argument("--version",
+                    default=re.search(r"^VERSION \?= (\S+)$", (ROOT / "pi" / "Makefile").read_text(), re.M).group(1))
     ap.add_argument("--leg", type=int, action="append")
     a = ap.parse_args()
     pw = os.environ.get("JOSHUA_PI_PW")
@@ -168,7 +169,7 @@ def main():
     pi = Pi(a.host, a.user, pw)
     run = Run(pi, commands(), a.version)
     v = a.version
-    full = "joshua %s daemon %s proto 2" % (v, v)
+    full = "joshua %s daemon %s proto 2" % (v, ".".join(v.split(".")[:2]))
 
     pi.sh("mkdir -p " + REMOTE)
     if spi:

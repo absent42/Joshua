@@ -1,19 +1,27 @@
 # SPDX-License-Identifier: MIT
 # Copies the board run files to <Drive>\joshua on the Next's SD card.
-# Usage: card.ps1 -Drive E:
-# Needs build\SPEAK, build\install.bas, build\release\joshua-pi-0.6.zip, build\c\hello_CODE.bin,
+# Usage: card.ps1 -Drive E: [-Version <v>]   (default: VERSION in pi\Makefile)
+# Needs build\SPEAK, build\install.bas, build\release\joshua-pi-<version>.zip, build\c\hello_CODE.bin,
 # build\nb.bas and build\ticker.bin (build-next.ps1 -Target examples).
-param([Parameter(Mandatory = $true)][string]$Drive)
+param(
+    [Parameter(Mandatory = $true)][string]$Drive,
+    [string]$Version = ''
+)
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+if (-not $Version) {
+    $m = Select-String -Path (Join-Path $repo 'pi\Makefile') -Pattern '^VERSION \?= (\S+)'
+    if (-not $m) { throw 'pi\Makefile has no VERSION line' }
+    $Version = $m.Matches[0].Groups[1].Value
+}
 $dst = Join-Path $Drive 'joshua'
 New-Item -ItemType Directory -Force $dst | Out-Null
 
 Copy-Item (Join-Path $repo 'build\SPEAK') (Join-Path $dst 'SPEAK')
 Copy-Item (Join-Path $repo 'build\install.bas') (Join-Path $dst 'install.bas')
 Remove-Item (Join-Path $dst 'joshua.bas') -ErrorAction SilentlyContinue
-Copy-Item (Join-Path $repo 'build\release\joshua-pi-0.6.zip') (Join-Path $dst 'joshua-pi-0.6.zip')
+Copy-Item (Join-Path $repo "build\release\joshua-pi-$Version.zip") (Join-Path $dst "joshua-pi-$Version.zip")
 Copy-Item (Join-Path $repo 'build\c\hello_CODE.bin') (Join-Path $dst 'hello.bin')
 Copy-Item (Join-Path $repo 'build\nb.bas') (Join-Path $dst 'nb.bas')
 Copy-Item (Join-Path $repo 'build\ticker.bin') (Join-Path $dst 'ticker.bin')

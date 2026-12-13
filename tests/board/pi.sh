@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Pi side of the board run. Run on the Pi as root, one section at a time:
-#   sh pi.sh install | b1 | b2 | tone | audio | sp | tms | words [voice] |
+#   sh pi.sh install VERSION | b1 | b2 | tone | audio | sp | tms | words [voice] |
 #            roms | romtime | romlist | off | boot | link |
 #            gone SECS | speech SECS | watch SECS SIZE | pico MD5 LANGS FILES |
 #            talkie DMD5 CMD5 | vocab | mark | pieces N | stream FILE | kept | purged |
@@ -18,15 +18,30 @@ info() { echo "INFO $1: $2"; }
 check() {
     if [ "$2" = "$3" ]; then pass "$1"; else fail "$1" "got '$2', want '$3'"; fi
 }
+# check_shape NAME GOT version|ok: any release version; only install checks the exact one
+check_shape() {
+    case $3 in
+    version) re='^joshua [0-9]+\.[0-9]+(\.[0-9]+)? daemon [0-9]+\.[0-9]+ proto 2$' ;;
+    *) re='^OK [0-9]+\.[0-9]+(\.[0-9]+)?$' ;;
+    esac
+    if printf '%s\n' "$2" | grep -Eq "$re"; then pass "$1"; else fail "$1" "got '$2'"; fi
+}
 up() { awk '{print $1}' /proc/uptime; }
 mode() {
     if grep -q root-ro /proc/mounts; then echo read-only; else echo read-write; fi
 }
 secs() { awk -v a="$1" -v b="$2" 'BEGIN { printf "%.2f", b - a }'; }
 
+# s_install VERSION: the release version installed; HELLO gives the daemon's major.minor
 s_install() {
-    check result "$(cat /ram/joshua-install.result 2>/dev/null)" "OK 0.6"
-    check version "$($J version 2>&1)" "joshua 0.6 daemon 0.6 proto 2"
+    if [ -z "$1" ]; then
+        echo "usage: pi.sh install <version>" >&2
+        exit 2
+    fi
+    V=$1
+    MM=$(echo "$1" | cut -d. -f1-2)
+    check result "$(cat /ram/joshua-install.result 2>/dev/null)" "OK $V"
+    check version "$($J version 2>&1)" "joshua $V daemon $MM proto 2"
     info cpu "$(grep -m1 'model name' /proc/cpuinfo | sed 's/.*: //')"
     M=$(mode)
     info mode "$M"
@@ -51,12 +66,12 @@ s_install() {
     check "data path" "$(grep 'espeak-ng data at' $LOG | tail -n 1)" \
         "joshuad: espeak-ng data at /usr/local/share/joshua/espeak-ng-data"
     check warnings "$(grep -c warning $LOG)" 0
-    check listening "$(grep 'listening on' $LOG | tail -n 1)" "joshuad 0.6 listening on /run/joshua.sock"
+    check listening "$(grep 'listening on' $LOG | tail -n 1)" "joshuad $V listening on /run/joshua.sock"
     if [ -f /ram/joshua/install.sh ]; then
         sh /ram/joshua/install.sh --bogus >/dev/null 2>&1
         check "bad option exit" "$?" 2
         check "bad option result" "$(cat /ram/joshua-install.result)" "FAIL parse arguments"
-        echo "OK 0.6" >/ram/joshua-install.result
+        echo "OK $V" >/ram/joshua-install.result
     else
         info "bad option" "skipped, /ram/joshua is gone"
     fi
@@ -65,7 +80,7 @@ s_install() {
 
 s_boot() {
     check status "$(rc-service joshuad status 2>&1 | sed 's/^ *\* *//')" "status: started"
-    check version "$($J version 2>&1)" "joshua 0.6 daemon 0.6 proto 2"
+    check_shape version "$($J version 2>&1)" version
     info mode "$(mode)"
     info "console speed" "$(stty -F /dev/ttyAMA0 speed 2>/dev/null)"
 }
@@ -83,7 +98,7 @@ s_b2() {
     check "buffer reset dropped bytes" "$(cd /ram && echo c1*)" "c1*"
     check "link processes" "$(ps | grep -c '[j]oshua link')" 0
     check "gpio 17" "$(gpioinfo -c gpiochip0 17 | awk '{print $NF}')" input
-    check "daemon up" "$($J version 2>&1)" "joshua 0.6 daemon 0.6 proto 2"
+    check_shape "daemon up" "$($J version 2>&1)" version
 }
 
 s_tone() {
@@ -129,7 +144,7 @@ s_audio() {
 }
 
 s_sp() {
-    check version "$($J version 2>&1)" "joshua 0.6 daemon 0.6 proto 2"
+    check_shape version "$($J version 2>&1)" version
     check "allophones accepted" "$($J data -e sp0256 1B072D35 2>&1 | cut -c1-2)" OK
     sleep 2
     check "code above 5C" "$($J data -e sp0256 5D 2>&1)" "ERROR:254 invalid request"
@@ -141,7 +156,7 @@ s_sp() {
 }
 
 s_tms() {
-    check version "$($J version 2>&1)" "joshua 0.6 daemon 0.6 proto 2"
+    check_shape version "$($J version 2>&1)" version
     check "stream accepted" \
         "$($J data -e tms5220 413129d2c3e204c5a4480f8bd3c2225b5342750b8b6c4d09d50f 2>&1 | cut -c1-2)" OK
     sleep 2
@@ -172,7 +187,7 @@ CARD=/media/root-ro
 
 # roms: installs every file in /ram/roms and checks the store
 s_roms() {
-    check version "$($J version 2>&1)" "joshua 0.6 daemon 0.6 proto 2"
+    check_shape version "$($J version 2>&1)" version
     info "list before" "$($J rom list 2>&1 | tr '\n' ';')"
     head -c 100 /dev/zero >/ram/junk.bin
     check "unknown file" "$($J rom install /ram/junk.bin 2>&1)" "not a known ROM (sizes accepted: 2048, 4096)"
@@ -267,7 +282,7 @@ s_romtime() {
 
 # romlist: what the store holds, for use after a power cycle
 s_romlist() {
-    check version "$($J version 2>&1)" "joshua 0.6 daemon 0.6 proto 2"
+    check_shape version "$($J version 2>&1)" version
     check list "$($J rom list 2>&1 | tr '\n' ';')" \
         "cts256a installed 4096;al2 installed 2048;012 installed 2048;currah installed 2048;"
     info mode "$(mode)"
@@ -421,8 +436,8 @@ pico_md5() {
 # of joshuad in the package, LANGS the languages joshua voices -e pico lists, joined by
 # commas, FILES the number of "pico N: installed" lines next.sh wrote.
 s_pico() {
-    check report "$(head -n 1 /ram/joshua.rep 2>/dev/null)" "OK 0.6"
-    check version "$($J version 2>&1)" "joshua 0.6 daemon 0.6 proto 2"
+    check_shape report "$(head -n 1 /ram/joshua.rep 2>/dev/null)" ok
+    check_shape version "$($J version 2>&1)" version
     check "daemon is the package's" "$(md5sum /usr/local/bin/joshuad | cut -d' ' -f1)" "$1"
     check voices "$($J voices -e pico 2>&1 | tr '\n' ',' | sed 's/,$//')" "$2"
     check "files installed" "$(grep -c '^pico [0-9]*: installed' /ram/joshua.log)" "$3"
@@ -456,8 +471,8 @@ REFUSED="HCSR04.H HCSR04.HPP USDIST~1.INO VOLTME~1.INO "
 s_talkie() {
     R=/ram/joshua.rep
     G=/ram/joshua.log
-    check report "$(head -n 1 $R 2>/dev/null)" "OK 0.6"
-    check version "$($J version 2>&1)" "joshua 0.6 daemon 0.6 proto 2"
+    check_shape report "$(head -n 1 $R 2>/dev/null)" ok
+    check_shape version "$($J version 2>&1)" version
     check "daemon is the package's" "$(md5sum /usr/local/bin/joshuad | cut -d' ' -f1)" "$1"
     check "client is the package's" "$(md5sum $J | cut -d' ' -f1)" "$2"
     L=$(grep '^T Talkie: ' $R | grep -v ' files* not used$')
@@ -483,7 +498,7 @@ said() {
 # vocab: the vocabularies from the roms\tms files, their card copies, and the names the
 # board run speaks, each accepted and stopped at once
 s_vocab() {
-    check version "$($J version 2>&1)" "joshua 0.6 daemon 0.6 proto 2"
+    check_shape version "$($J version 2>&1)" version
     M=$(mode)
     info mode "$M"
     check "tms_vocab unset" "$(grep -c '^ *tms_vocab' /etc/joshua.conf)" 0
@@ -636,7 +651,7 @@ s_daemon() {
         rc-service joshuad start >/dev/null 2>&1
         sleep 3
         check "daemon started" "$(cat /run/joshuad.pid 2>/dev/null)" "$(pidof joshuad)"
-        check version "$($J version 2>&1)" "joshua 0.6 daemon 0.6 proto 2"
+        check_shape version "$($J version 2>&1)" version
         ;;
     *) fail daemon "want stop or start" ;;
     esac
@@ -651,7 +666,8 @@ s_off() {
 }
 
 case ${1:-} in
-install | boot | b1 | b2 | tone | audio | sp | tms | roms | romtime | romlist | off | link | console | reboot) "s_$1" ;;
+install) s_install "${2:-}" ;;
+boot | b1 | b2 | tone | audio | sp | tms | roms | romtime | romlist | off | link | console | reboot) "s_$1" ;;
 vocab | mark | kept | purged) "s_$1" ;;
 talkie) s_talkie "$2" "$3" ;;
 pieces) s_pieces "${2:-24}" ;;
@@ -664,7 +680,7 @@ words) s_words "${2:-5220}" ;;
 gone) s_gone "${2:-30}" ;;
 speech) s_speech "${2:-60}" ;;
 *)
-    echo "usage: pi.sh install|boot|b1|b2|tone|audio|sp|tms|words [voice]|roms|romtime|romlist|off|link|gone SECS|speech SECS|watch SECS SIZE|pico MD5 LANGS FILES|talkie DMD5 CMD5|vocab|mark|pieces N|stream FILE|kept|purged|speed WANT|console|daemon stop|start|reboot" >&2
+    echo "usage: pi.sh install VERSION|boot|b1|b2|tone|audio|sp|tms|words [voice]|roms|romtime|romlist|off|link|gone SECS|speech SECS|watch SECS SIZE|pico MD5 LANGS FILES|talkie DMD5 CMD5|vocab|mark|pieces N|stream FILE|kept|purged|speed WANT|console|daemon stop|start|reboot" >&2
     exit 2
     ;;
 esac
