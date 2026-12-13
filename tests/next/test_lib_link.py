@@ -645,3 +645,35 @@ def test_reopen_keeps_the_prescaler():
     ticks(m, 150)
     assert len(pi.cmdlines) == 2 and m.uart.prescaler == 124
     assert not [v for p, v, _ in m.port_log[mark:] if p == 0x143B or (p == 0x153B and v & 0x10)]
+
+
+def test_setting_answered_late_is_no_error(up_m):
+    m, pi = up_m
+    pi.late_once = {SELECT: 100}
+    m.call(m.sym["speech_select"], a=3)
+    m.call(m.sym["speech_param"], a=2, de=5)
+    drain(m)
+    assert pi.settings == [(SELECT, b"\x03"), (PARAM, b"\x02\x05")] and len(pi.cmdlines) == 1
+    assert m.call(m.sym["speech_error"]).a == 0
+
+
+def test_setting_unanswered_by_daemon_goes_again(up_m):
+    m, pi = up_m
+    pi.late_once = {SELECT: 400}                         # the link answers NODAEMON and exits
+    m.call(m.sym["speech_select"], a=3)
+    m.call(m.sym["speech_param"], a=2, de=5)
+    ticks(m, 200)
+    # the daemon took the first SELECT; the library sends it again after the reopen
+    assert pi.settings == [(SELECT, b"\x03"), (SELECT, b"\x03"), (PARAM, b"\x02\x05")]
+    assert len(pi.cmdlines) == 2
+    assert state(m)[0] == SP("SP_UP")
+    assert m.call(m.sym["speech_error"]).a == P["JP_ST_NODAEMON"]
+    assert m.call(m.sym["speech_error_cmd"]).a == SELECT
+
+
+def test_model_link_waits_match_the_link():
+    import re
+    from libhelp import ROOT
+    src = (ROOT / "pi" / "client" / "link.c").read_text()
+    waits = {k: int(v) for k, v in re.findall(r"#define (FAST|SLOW)_TIMEOUT_MS (\d+)", src)}
+    assert waits == {"FAST": PiModel.LINK_FAST_MS, "SLOW": PiModel.LINK_SLOW_MS}
