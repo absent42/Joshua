@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 CC ?= cc
-VERSION ?= 0.6
+VERSION ?= 0.6.1
 VERSION_MAJOR = $(word 1,$(subst ., ,$(VERSION)))
 VERSION_MINOR = $(word 2,$(subst ., ,$(VERSION)))
 # JOSHUA_HOST selects the audio_file backend; other builds use audio_alsa.
