@@ -44,7 +44,9 @@ s_install() {
     fi
     V=$1
     MM=$(echo "$1" | cut -d. -f1-2)
-    check result "$(cat /ram/joshua-install.result 2>/dev/null)" "OK $V"
+    # the report next.sh wrote for the Next's installer
+    check result "$(head -n 1 /ram/joshua.rep 2>/dev/null)" "OK $V"
+    check installed "$(sed -n 2p /ram/joshua.rep 2>/dev/null)" "T Joshua $V installed"
     check version "$($J version 2>&1)" "joshua $V daemon $MM proto 2"
     info cpu "$(grep -m1 'model name' /proc/cpuinfo | sed 's/.*: //')"
     M=$(mode)
@@ -78,7 +80,7 @@ s_install() {
         sh /ram/joshua/install.sh --bogus >/dev/null 2>&1
         check "bad option exit" "$?" 2
         check "bad option result" "$(cat /ram/joshua-install.result)" "FAIL parse arguments"
-        echo "OK $V" >/ram/joshua-install.result
+        rm -f /ram/joshua-install.result
     else
         info "bad option" "skipped, /ram/joshua is gone"
     fi
