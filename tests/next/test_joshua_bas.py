@@ -11,6 +11,7 @@ import pytest
 from libhelp import ROOT
 
 SRC = ROOT / "next" / "install" / "joshua.txt"
+PKG_VERSION = re.search(r"^VERSION \?= (\S+)$", (ROOT / "pi" / "Makefile").read_text(), re.M).group(1)
 BUILD = ROOT / "build"
 SHIPPED = {"install": 1, "update": 2, "uninstall": 3}
 TEST = {"itest": 1, "utest": 2, "ntest": 3, "stest": 1, "iuart": 1}
@@ -466,4 +467,4 @@ def test_counters_set_before_any_exit():
 def test_no_version_token_left(built):
     for n, d in built.items():
         assert b"@VERSION@" not in d, n
-    assert b"joshua-pi-0.6.zip" in built["install"]
+    assert ("joshua-pi-%s.zip" % PKG_VERSION).encode() in built["install"]

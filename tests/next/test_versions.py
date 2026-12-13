@@ -10,10 +10,30 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def release():
-    m = re.search(r"^VERSION \?= (\d+)\.(\d+)$", (ROOT / "pi" / "Makefile").read_text(), re.M)
+def makefile():
+    return (ROOT / "pi" / "Makefile").read_text()
+
+
+def release(text=None):
+    """Major and minor of VERSION in pi/Makefile, or in text; a patch number may follow."""
+    m = re.search(r"^VERSION \?= (\d+)\.(\d+)(?:\.\d+)?$", makefile() if text is None else text, re.M)
     assert m, "pi/Makefile has no VERSION line"
     return int(m.group(1)), int(m.group(2))
+
+
+def release_text():
+    """The whole VERSION value in pi/Makefile."""
+    m = re.search(r"^VERSION \?= (\S+)$", makefile(), re.M)
+    assert m, "pi/Makefile has no VERSION line"
+    return m.group(1)
+
+
+def test_release_parses_patch():
+    assert release("VERSION ?= 0.6\n") == (0, 6)
+    assert release("VERSION ?= 0.6.1\n") == (0, 6)
+    for bad in ("VERSION ?= 0.6.\n", "VERSION ?= 0.6.1.2\n"):
+        with pytest.raises(AssertionError):
+            release(bad)
 
 
 def equ(path, name):
@@ -50,5 +70,5 @@ def test_release_script_refuses_other_version():
     r = subprocess.run([shutil.which("pwsh"), "-NoProfile", "-File", str(ROOT / "scripts" / "release.ps1"),
                         "-Version", other], capture_output=True, text=True, stdin=subprocess.DEVNULL)
     assert r.returncode != 0
-    assert "pi\\Makefile has VERSION %d.%d" % (major, minor) in r.stdout + r.stderr, r.stdout + r.stderr
+    assert "pi\\Makefile has VERSION %s" % release_text() in r.stdout + r.stderr, r.stdout + r.stderr
     assert not (ROOT / "build" / "release" / ("joshua-%s" % other)).exists()
