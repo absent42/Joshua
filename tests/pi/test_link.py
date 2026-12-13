@@ -174,7 +174,7 @@ def hello_payload(lk):
 
 def test_hello_on_start(link):
     assert link.read_reply() == (HELLO, 0, OK, hello_payload(link))
-    assert link.daemon.log_has("joshuad: client kind 1 protocol 2 version %s\n" % PKG_VERSION)
+    assert link.daemon.log_has("joshuad: client kind 1 protocol 2 version %s\n" % PKG_MAJOR_MINOR)
 
 
 def test_relay_and_bye(link):

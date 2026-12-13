@@ -92,8 +92,7 @@ int main(int argc, char **argv)
         unlink(sock);
         return 1;
     }
-    fprintf(stderr, "joshuad %d.%d listening on %s\n",
-            JOSHUA_VERSION_MAJOR, JOSHUA_VERSION_MINOR, sock);
+    fprintf(stderr, "joshuad %s listening on %s\n", JOSHUA_VERSION, sock);
 
     int rc = server_run(lfd);
     queue_shutdown();

@@ -5,7 +5,8 @@ VERSION_MAJOR = $(word 1,$(subst ., ,$(VERSION)))
 VERSION_MINOR = $(word 2,$(subst ., ,$(VERSION)))
 # JOSHUA_HOST selects the audio_file backend; other builds use audio_alsa.
 CFLAGS = -std=c11 -Wall -Wextra -Werror -pthread -I../protocol -Isrc -DJOSHUA_TEST -DJOSHUA_HOST \
-         -DJOSHUA_VERSION_MAJOR=$(VERSION_MAJOR) -DJOSHUA_VERSION_MINOR=$(VERSION_MINOR)
+         -DJOSHUA_VERSION_MAJOR=$(VERSION_MAJOR) -DJOSHUA_VERSION_MINOR=$(VERSION_MINOR) \
+         '-DJOSHUA_VERSION="$(VERSION)"'
 OUT = ../build/pi-host
 
 # Library sources shared by all host programs; later tasks append here.
@@ -52,6 +53,9 @@ $(OUT)/%.o: src/%.c $(wildcard src/*.h) ../protocol/joshua_proto.h
 	mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -c $< -o $@
 
+# These carry VERSION: rebuilt when the Makefile changes.
+$(OUT)/joshuad.o $(OUT)/server.o $(OUT)/joshua: Makefile
+
 $(OUT)/engine_espeak.o: CFLAGS += -isystem $(ESPEAK_SRC)/src/include
 
 $(ESPEAK_LIBS):
@@ -85,7 +89,8 @@ $(OUT)/joshua: $(CLIENT_SRCS) $(OBJS) $(wildcard client/*.h) $(wildcard src/*.h)
 # Run inside the ARM container by scripts/build-release.sh.
 REL_OUT ?= ../build/pi-release
 REL_CFLAGS = -std=c11 -O2 -Wall -Wextra -Werror -pthread -I../protocol -Isrc \
-             -DJOSHUA_VERSION_MAJOR=$(VERSION_MAJOR) -DJOSHUA_VERSION_MINOR=$(VERSION_MINOR)
+             -DJOSHUA_VERSION_MAJOR=$(VERSION_MAJOR) -DJOSHUA_VERSION_MINOR=$(VERSION_MINOR) \
+             '-DJOSHUA_VERSION="$(VERSION)"'
 REL_DAEMON_OBJS = $(patsubst src/%.c,$(REL_OUT)/%.o,$(filter-out src/engine_test.c src/audio_file.c,$(DAEMON_SRCS)) src/audio_alsa.c)
 REL_OBJS = $(patsubst src/%.c,$(REL_OUT)/%.o,$(SRCS))
 
@@ -98,6 +103,9 @@ REL_JSPI_SRCS = $(filter-out recv/spi_model.c,$(wildcard recv/*.c))
 $(REL_OUT)/%.o: src/%.c $(wildcard src/*.h) ../protocol/joshua_proto.h
 	mkdir -p $(REL_OUT)
 	$(CC) $(REL_CFLAGS) -c $< -o $@
+
+# These carry VERSION: rebuilt when the Makefile changes.
+$(REL_OUT)/joshuad.o $(REL_OUT)/server.o $(REL_OUT)/joshua: Makefile
 
 $(REL_OUT)/engine_espeak.o: REL_CFLAGS += -isystem $(ESPEAK_SRC)/src/include
 $(REL_OUT)/engine_pico.o: REL_CFLAGS += -isystem $(PICO_SRC)

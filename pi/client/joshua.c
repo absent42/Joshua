@@ -430,8 +430,7 @@ static int cmd_version(void)
         return 1;
     if (rep_len < 3)
         return fail(JP_ST_INVALID);
-    printf("joshua %d.%d daemon %u.%u proto %u\n", JOSHUA_VERSION_MAJOR,
-           JOSHUA_VERSION_MINOR, rep[1], rep[2], rep[0]);
+    printf("joshua %s daemon %u.%u proto %u\n", JOSHUA_VERSION, rep[1], rep[2], rep[0]);
     return 0;
 }
 
