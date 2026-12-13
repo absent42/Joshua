@@ -31,8 +31,9 @@ has a `.sym` file beside it. It also writes the test builds, which are not
 released: `itest.bas`, `utest.bas`, `ntest.bas`, `stest.bas`, `iuart.bas`
 and `dtest.bas`, the board check menu `nb.bas`, and the test fixtures in
 `build\fixtures`. The version that install, update and uninstall show is the
-`VERSION` line in `pi\Makefile`; `-Version` overrides it. sjasmplus comes
-from `SJASMPLUS` (see "Local paths"), else from PATH.
+whole `VERSION` value in `pi\Makefile`, such as `0.6` or `0.6.1`; `-Version`
+overrides it. sjasmplus comes from `SJASMPLUS` (see "Local paths"), else from
+PATH.
 
 `-Target lib`, `dot`, `fixtures`, `currah`, `install`, `examples` or
 `prebuilt` builds one part. `-Target dot` builds `SPEAK` and `JSEND`, and
@@ -66,12 +67,16 @@ groups, lower-case, separated by spaces; blocks do not nest). They hold
 `speech_list`, `speech_listed` and the code only they use. Keep those
 markers in step when changing the library.
 
-`<version>` below is the release version, the `VERSION` line in `pi\Makefile`;
-both scripts refuse any other version. The library (`SP_LIB_MAJOR`,
+`<version>` below is the release version, the `VERSION` line in `pi\Makefile`:
+`<major>.<minor>` or `<major>.<minor>.<patch>`, digits only. A fix release
+raises the patch number, as 0.6 to 0.6.1; editing the line rebuilds the Pi
+programs that carry it. Both scripts refuse any other version. HELLO carries
+major and minor only, so `joshua version` shows `joshua 0.6.1 daemon 0.6 proto
+2`. The library (`SP_LIB_MAJOR`,
 `SP_LIB_MINOR` in `speech.asm`, `speech.h` and `speech.bas`), the Currah body
 (`CB_VERSION_MAJOR`, `CB_VERSION_MINOR` in `next/currah/currah.inc`) and the
 CURRAH launcher (`CURRAH_VERSION` in `next/dot/currah.asm`, and `../CURRAH -v`
-in `next/currah/currah.txt`) carry their own versions: the release in which
+in `next/currah/currah.txt`) carry their own versions, major.minor only: the release in which
 each last changed. `tests/next/test_versions.py` checks that the library's
 three copies agree and that none is newer than the release.
 

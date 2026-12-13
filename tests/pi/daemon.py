@@ -25,6 +25,8 @@ def _defines(path):
 
 # The package version the host build carries: VERSION in pi/Makefile.
 PKG_VERSION = re.search(r"^VERSION \?= (\S+)$", (ROOT / "pi" / "Makefile").read_text(), re.M).group(1)
+# What HELLO carries: major.minor.
+PKG_MAJOR_MINOR = ".".join(PKG_VERSION.split(".")[:2])
 
 _P = _defines(ROOT / "protocol" / "joshua_proto.h")
 _T = _defines(ROOT / "pi" / "src" / "test_cmd.h")

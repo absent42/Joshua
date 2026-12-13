@@ -34,8 +34,8 @@ For more information on these please go to [condact.xyz](https://condact.xyz/tex
 
 ## Download
 
-Download `joshua-x.x.zip` from the repository's Releases page. Unzipped, it
-is a folder `joshua-x.x` with these parts:
+Download `joshua-<version>.zip` from the repository's Releases page. Unzipped, it
+is a folder `joshua-<version>` with these parts:
 
 - `READ-ME-FIRST.txt`, a short list of these parts
 - `LICENSE-MIT`, `LICENSE-GPL3` and `LICENSING.md`, the licences
@@ -45,7 +45,7 @@ is a folder `joshua-x.x` with these parts:
 - `dev`, the speech library, its examples, the protocol constants and the
   Talkie sketch helper, for your own programs
 
-Copy the `joshua` folder, not the `joshua-x.x` folder around it, to the
+Copy the `joshua` folder, not the `joshua-<version>` folder around it, to the
 Next's SD card and follow [the user guide](docs/user-guide.md).
 
 ## Quick Install
@@ -53,7 +53,7 @@ Next's SD card and follow [the user guide](docs/user-guide.md).
 1. Put any speech ROMs, Pico languages and Talkie files in the `joshua`
    folder's `roms`, `pico` and `talkie` folders. You can
    skip this and add them later.
-2. Copy the `joshua` folder, not the `joshua-x.x` folder around it, onto the
+2. Copy the `joshua` folder, not the `joshua-<version>` folder around it, onto the
    Next's SD card.
 3. Start the Next with the Pi in its socket, and wait 90 seconds for the Pi
    to start.

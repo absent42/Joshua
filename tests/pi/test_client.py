@@ -117,8 +117,28 @@ def test_say_late_open(tmp_path):
 
 def test_version_line(d):
     rc, out = run(d, "version")
-    assert rc == 0 and re.fullmatch(r"joshua \d+\.\d+ daemon \d+\.\d+ proto 2\n", out), out
-    assert d.log_has("joshuad: client kind 2 protocol 2 version %s\n" % PKG_VERSION)
+    assert rc == 0 and out == "joshua %s daemon %s proto 2\n" % (PKG_VERSION, PKG_MAJOR_MINOR), out
+    assert d.log_has("joshuad: client kind 2 protocol 2 version %s\n" % PKG_MAJOR_MINOR)
+    assert d.log_has("joshuad %s listening on " % PKG_VERSION)
+
+
+def test_version_three_part(d, tmp_path):
+    # Client only, into its own OUT: the shared build/pi-host keeps the Makefile's version.
+    out = tmp_path / "out"
+    subprocess.run(["make", "-C", str(ROOT / "pi"), "OUT=%s" % out, "VERSION=7.8.9", "%s/joshua" % out],
+                   check=True, capture_output=True, stdin=subprocess.DEVNULL)
+    p = subprocess.run([str(out / "joshua"), "version"], capture_output=True, text=True,
+                       env=dict(os.environ, JOSHUA_SOCK=d.sock), stdin=subprocess.DEVNULL)
+    assert p.returncode == 0 and p.stdout == "joshua 7.8.9 daemon %s proto 2\n" % PKG_MAJOR_MINOR, p
+
+
+def test_makefile_change_rebuilds_versioned():
+    # -W Makefile: what make would do were the Makefile newer, on the host build just made.
+    p = subprocess.run(["make", "-C", str(ROOT / "pi"), "-n", "-W", "Makefile", "joshuad", "joshua"],
+                       capture_output=True, text=True, check=True, stdin=subprocess.DEVNULL)
+    assert "src/joshuad.c" in p.stdout and "src/server.c" in p.stdout, p.stdout
+    assert "-o ../build/pi-host/joshua\n" in p.stdout + "\n", p.stdout
+    assert "src/frame.c" not in p.stdout, p.stdout
 
 
 def test_usage_and_range(d):

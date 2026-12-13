@@ -25,6 +25,7 @@ Exit status 0 when every case passes, 2 when jNext, the image or the system tree
 """
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -41,7 +42,7 @@ import probe_read  # noqa: E402
 
 BUILD = ROOT / "build"
 EMU = BUILD / "emu"
-VERSION = "0.6"
+VERSION = re.search(r"^VERSION \?= (\S+)$", (ROOT / "pi" / "Makefile").read_text(), re.M).group(1)
 FOLDER = "0J"            # sorts first in the root, so the Browser starts on it
 PROGRAMS = ("install", "update", "uninstall", "itest", "utest", "ntest")
 MENU_S = 30              # the NextZXOS menu is up
