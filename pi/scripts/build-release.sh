@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Builds the Pi release package for ARMv6 hard-float musl.
 # Usage: build-release.sh <version>      (run from Git Bash or any POSIX shell with Docker)
-# <version> must be VERSION in pi/Makefile.
+# <version> is <major>.<minor> or <major>.<minor>.<patch> and must be VERSION in pi/Makefile.
 # Output in build/release/: joshua-pi-<version>.zip, joshua-pi-<version>-src.tar.gz and JSPI.
 # The build runs in an emulated ARM container (alpine:3.23, linux/arm/v6); the
 # same script re-enters itself there with --inner.
@@ -24,12 +24,12 @@ else
 fi
 
 V=${1:-}
+[ -n "$V" ] || fail "usage: build-release.sh <major.minor[.patch]>"
+SHAPE="version must be <major>.<minor> or <major>.<minor>.<patch>, digits only"
 case $V in
-[0-9]*.[0-9]*) ;;
-*) fail "usage: build-release.sh <major.minor>" ;;
-esac
-case $V in
-*[!0-9.]* | *.*.*) fail "version must be <major>.<minor>, digits only" ;;
+*[!0-9.]* | .* | *. | *..* | *.*.*.*) fail "$SHAPE" ;;
+*.*) ;;
+*) fail "$SHAPE" ;;
 esac
 MADE=$(sed -n 's/^VERSION ?= *\([^ ]*\).*$/\1/p' "$(dirname "$0")/../Makefile")
 [ "$V" = "$MADE" ] || fail "version $V but pi/Makefile has VERSION $MADE"
@@ -195,7 +195,8 @@ echo "  daemon log:"
 sed 's/^/    /' /tmp/joshuad.log
 echo "  joshua version: $GOT"
 echo "  joshua voices -e pico: $PICO"
-WANT="joshua $V daemon $V proto 2"
+# The daemon field is what HELLO carries: major.minor.
+WANT="joshua $V daemon $(echo "$V" | cut -d. -f1-2) proto 2"
 [ "$GOT" = "$WANT" ] || fail "smoke test: expected '$WANT'"
 [ "$PICO" = en-GB ] || fail "smoke test: expected Pico voice en-GB, got '$PICO'"
 if grep -q "no usable data\|failed to start" /tmp/joshuad.log; then
