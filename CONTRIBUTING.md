@@ -32,8 +32,8 @@ released: `itest.bas`, `utest.bas`, `ntest.bas`, `stest.bas`, `iuart.bas`
 and `dtest.bas`, the board check menu `nb.bas`, and the test fixtures in
 `build\fixtures`. The version that install, update and uninstall show is the
 whole `VERSION` value in `pi\Makefile`, such as `0.6` or `0.6.1`; `-Version`
-overrides it. sjasmplus comes
-from `SJASMPLUS` (see "Local paths"), else from PATH.
+overrides it. sjasmplus comes from `SJASMPLUS` (see "Local paths"), else from
+PATH.
 
 `-Target lib`, `dot`, `fixtures`, `currah`, `install`, `examples` or
 `prebuilt` builds one part. `-Target dot` builds `SPEAK` and `JSEND`, and

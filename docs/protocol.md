@@ -324,8 +324,8 @@ Request payload, at least 4 bytes:
 | Kind | Name | Client | Version it sends |
 | :--- | :--- | :--- | :--- |
 | 0 | `JP_CLIENT_LIB` | The speech library | `SP_LIB_MAJOR`, `SP_LIB_MINOR` |
-| 1 | `JP_CLIENT_LINK` | `joshua link`, its HELLO at the start | The package version |
-| 2 | `JP_CLIENT_TOOL` | The `joshua` command (`joshua version`) | The package version |
+| 1 | `JP_CLIENT_LINK` | `joshua link`, its HELLO at the start | The package version, major and minor |
+| 2 | `JP_CLIENT_TOOL` | The `joshua` command (`joshua version`) | The package version, major and minor |
 | 3 | `JP_CLIENT_CURRAH` | The Currah body, when it takes over the link the `currah` dot command opened | `CB_VERSION_MAJOR`, `CB_VERSION_MINOR` (`next/currah/currah.inc` in the source repository) |
 | 255 | `JP_CLIENT_OTHER` | Any other program | Its own |
 

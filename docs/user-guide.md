@@ -48,8 +48,9 @@ whose ROM is missing gives "ROM not installed".
 
 ## Install
 
-The release is a zip. Unzipped, it is a folder `joshua-<version>`, where `<version>` is
-the release version, with these parts:
+The release is a zip. Unzipped, it is a folder `joshua-<version>`, where
+`<version>` is the release version, for example 0.6 or 0.6.1, with these
+parts:
 
 - `READ-ME-FIRST.txt`, a short list of these parts
 - `LICENSE-MIT`, `LICENSE-GPL3` and `LICENSING.md`, the licences

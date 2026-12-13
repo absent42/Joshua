@@ -24,7 +24,11 @@ check_shape() {
     version) re='^joshua [0-9]+\.[0-9]+(\.[0-9]+)? daemon [0-9]+\.[0-9]+ proto 2$' ;;
     *) re='^OK [0-9]+\.[0-9]+(\.[0-9]+)?$' ;;
     esac
-    if printf '%s\n' "$2" | grep -Eq "$re"; then pass "$1"; else fail "$1" "got '$2'"; fi
+    if [ "$(printf '%s\n' "$2" | wc -l)" -eq 1 ] && printf '%s\n' "$2" | grep -Eq "$re"; then
+        pass "$1"
+    else
+        fail "$1" "got '$2'"
+    fi
 }
 up() { awk '{print $1}' /proc/uptime; }
 mode() {

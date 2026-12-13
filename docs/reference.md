@@ -980,8 +980,9 @@ At start it prints `joshuad: espeak-ng data at
 /usr/local/share/joshua/pico` and `joshuad <version> listening on
 /run/joshua.sock`. That line, not `joshua version`, shows the version of the
 daemon running: `joshua version` gives the installed `joshua` program's
-version and the daemon's major.minor only. Audio problems show as `joshuad: alsa open ...`,
-`joshuad: audio device busy` or `joshuad: audio open failed: ...`.
+version and the daemon's major.minor only. Audio problems show as
+`joshuad: alsa open ...`, `joshuad: audio device busy` or
+`joshuad: audio open failed: ...`.
 
 With `log_times = 1` each utterance also gives lines of the form
 `T <ms> <event> <ticket>`. `ms` is a millisecond clock that counts from an
