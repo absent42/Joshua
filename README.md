@@ -3,20 +3,20 @@
 
 ### Text to speech with the ZX Spectrum Next's Pi Zero accelerator
 
-Joshua is a text to speech engine that supports modern lightweight text-to-speech engines as well as emulating retro text to speech chips. It sends text over the Next's UART to the Raspberry Pi Zero accelerator running the Joshua daemon. The Pi speaks it with eSpeak NG, SVOX Pico, SP0256 allophones or TMS5220 LPC, and the sound comes back to the Next over I2S and plays through the Next's own audio outputs, mixed with the AY chips and the beeper.
+Joshua is a text to speech synthesis package that supports modern lightweight text-to-speech engines as well as emulating several retro text to speech chips. It sends text over the Next's UART to the Raspberry Pi Zero accelerator running the Joshua daemon. The Pi speaks it with eSpeak NG, SVOX Pico, SP0256 allophones or TMS5220 LPC, and the sound comes back to the Next over I2S and plays through the Next's own audio outputs, mixed with the AY chips and the beeper.
 
-Joshua is also capable of running ZX Spectrum 48K Currah MicroSpeech programs through patching a temporary copy of the Next's 48K ROM to redirect the Currah call to the Pi Zero.
+Joshua is also capable of running ZX Spectrum 48K Currah Speech programs through patching a temporary copy of the Next's 48K ROM to redirect the Currah call to the Pi Zero.
 
 **Supported engines:**
 - **eSpeak NG** - English, French, German, Spanish and Italian
 - **SVOX Pico** - British English (more via user install)
-- **SP0256** - (e.g. Currah MicroSpeech)
-- **TMS5200/5220** - (e.g. Acorn/TI99 computers)
+- **SP0256** - (e.g. Spectrum Currah Speech)
+- **TMS5200/5220** (e.g. Acorn/TI99 computers, various arcade games)
 
 Joshua has these parts:
 
 - **Installer:** `install.bas`, `update.bas` and `uninstall.bas`, which set Joshua up on the
-  Pi from the Next, with your speech ROMs.
+  Pi from the Next, with your speech ROMs. KS2/3 Nexts with ZXOS 26.11+ use fast SPI transfer, KS1 use slower UART.
 - **dot command:** `.speak` that speaks text from the NextBASIC command line or
   from a program.
 - **Currah program launcher:** `currah.bas` and `CURRAH`, which run Currah MicroSpeech programs from their
@@ -48,6 +48,20 @@ is a folder `joshua-x.x` with these parts:
 Copy the `joshua` folder, not the `joshua-x.x` folder around it, to the
 Next's SD card and follow [the user guide](docs/user-guide.md).
 
+## Quick Install
+
+1. Put any speech ROMs, Pico languages and Talkie files in the `joshua`
+   folder's `roms`, `pico` and `talkie` folders. You can
+   skip this and add them later.
+2. Copy the `joshua` folder, not the `joshua-x.x` folder around it, onto the
+   Next's SD card.
+3. Start the Next with the Pi in its socket, and wait 90 seconds for the Pi
+   to start.
+4. In the NextZXOS Browser, open that folder and press ENTER on
+   `install.bas`.
+
+It is recommended to read the full installation instructions included in the [user guide](docs/user-guide.md).
+
 ## Documentation
 
 - [docs/user-guide.md](docs/user-guide.md): what you need, speech ROMs,
@@ -68,12 +82,6 @@ Next's SD card and follow [the user guide](docs/user-guide.md).
 The Next side builds with sjasmplus, PowerShell 7 and Python 3, and the Pi
 package with Docker. [CONTRIBUTING.md](CONTRIBUTING.md) gives the build and
 release commands, how to run the tests and what they need.
-
-## In an emulator
-
-jNext can run the Joshua daemon on the PC in place of the Pi, so a Next
-program speaks in the emulator with no board: see `docs/emulator.md`. The
-jNext must run the `NEXTREG A,n` opcode (ED C7); jNext 1.5.0 does not.
 
 ## Licences
 
