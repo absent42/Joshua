@@ -36,8 +36,8 @@ again after one. It ends with one screen like this:
 
 ```
 Joshua install
-OK x.x
-Joshua x.x installed
+OK <version>
+Joshua <version> installed
 ROMs: cts256a al2 012 currah
 Pico: en-GB
 Talkie: acorn ti99
@@ -51,8 +51,8 @@ Press any key
 `Try it: .speak Hello` and `Press any key` sit on the bottom two lines of
 the screen, below the report.
 
-- `OK x.x` is the result from the Pi. A line `was` and the old version
-  follows `Joshua x.x installed` when Joshua was already there, `was
+- `OK <version>` is the result from the Pi. A line `was` and the old version
+  follows `Joshua <version> installed` when Joshua was already there, `was
   unknown` when the old version could not be read.
 - `ROMs:` lists the speech ROMs the Pi holds now, `ROMs: none` when it has
   none.
@@ -135,11 +135,11 @@ Pi reported `OK`.
 | `No answer from the Pi. Wait 90 s after power-on, then run this again.` | The same. Also press no key while the program runs. |
 | `Cannot read the folder` and a message | Start the program from the Browser: open the `joshua` folder and press ENTER on it. |
 | `Joshua is not installed. Run install.bas.` | `update.bas` only updates. Run `install.bas`. |
-| `Cannot copy the package:` and a message, or a number (32 or 33) over the SPI link | Check that `joshua-pi-x.x.zip` is in the `joshua` folder and can be read, and, over the serial link, that `C:` has 2 MB free. |
+| `Cannot copy the package:` and a message, or a number (32 or 33) over the SPI link | Check that `joshua-pi-<version>.zip` is in the `joshua` folder and can be read, and, over the serial link, that `C:` has 2 MB free. |
 | `ROM transfer failed. Nothing was installed.`, `Pico transfer failed. Nothing was installed.` or `Talkie transfer failed. Nothing was installed.` | Run the program again, and press no key while it runs. |
 | `Stopped by BREAK. Nothing was changed on the Next.` | Run the program again, and press no key while it runs. |
 | `The Pi did not finish. Nothing was changed on the Next. Run this again.` | Run it again. If it repeats, read the log (below). |
-| `FAIL Pi script did not finish` | The package did not arrive whole. Copy `joshua-pi-x.x.zip` from the release's `joshua` folder again and run the program again. |
+| `FAIL Pi script did not finish` | The package did not arrive whole. Copy `joshua-pi-<version>.zip` from the release's `joshua` folder again and run the program again. |
 | `FAIL` and anything else | Read the log (below), correct the cause, run the program again. |
 | `The Pi refused the first step:` and a message | Restart the Next and the Pi, wait 90 seconds, run the program again. |
 | A ROM line ending `not a known ROM` | The file is not a ROM image Joshua knows (see "Speech ROMs"). |
@@ -206,7 +206,7 @@ This is the manual route, for when `uninstall.bas` cannot be used.
 
    ```
    .p3 -q
-   COPY "joshua-pi-x.x.zip" TO "c:/jpkg.zip"
+   COPY "joshua-pi-<version>.zip" TO "c:/jpkg.zip"
    .p3 /jpkg.zip
    ERASE "c:/jpkg.zip"
    .p3 -i
@@ -307,7 +307,7 @@ with "Not accepted by engine".
 `-i` prints, for example:
 
 ```
-Joshua daemon x.x
+Joshua daemon <major.minor>
 Engines:
  espeak pico sp0256 tms5220
 ROMs: cts256a al2
@@ -887,7 +887,7 @@ says what is missing and exits 1.
 | `joshua data [options] -a names...` | `OK <ticket>` |
 | `joshua stop` | `OK` |
 | `joshua status` | `idle used=0 free=16 engine=0 done=3` (or `speaking ...`) |
-| `joshua version` | `joshua x.x daemon x.x proto 2` |
+| `joshua version` | `joshua <version> daemon <major.minor> proto 2` |
 | `joshua times` | `ticket 5: req to play 412 ms, play to end 1830 ms` for the last utterance logged, from `/run/joshuad.log` (`JOSHUA_LOG` names another file). `-` for a step not in the log; `stopped` if it was stopped before its last sound was handed over. Needs `log_times = 1` (see "Settings"); if the log has no times, or the file cannot be read, it says so and exits 1. The log is kept until the Pi restarts, so after `log_times` is turned off it still shows the last utterance logged. |
 | `joshua voices [-e engine]` | The engine's voices, one a line, then an empty line and its variants, if it has any |
 | `joshua rom list` | One line per ROM: `al2 installed 2048` (see "Speech ROMs") |
@@ -977,8 +977,10 @@ joshuad -f
 Press CAPS SHIFT and 3 (Ctrl+C) to stop it, then `rc-service joshuad start`.
 At start it prints `joshuad: espeak-ng data at
 /usr/local/share/joshua/espeak-ng-data`, `joshuad: svox-pico data at
-/usr/local/share/joshua/pico` and `joshuad x.x listening on
-/run/joshua.sock`. Audio problems show as `joshuad: alsa open ...`,
+/usr/local/share/joshua/pico` and `joshuad <version> listening on
+/run/joshua.sock`. That line, not `joshua version`, shows the version of the
+daemon running: `joshua version` gives the installed `joshua` program's
+version and the daemon's major.minor only. Audio problems show as `joshuad: alsa open ...`,
 `joshuad: audio device busy` or `joshuad: audio open failed: ...`.
 
 With `log_times = 1` each utterance also gives lines of the form

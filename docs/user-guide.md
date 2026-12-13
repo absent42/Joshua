@@ -48,7 +48,7 @@ whose ROM is missing gives "ROM not installed".
 
 ## Install
 
-The release is a zip. Unzipped, it is a folder `joshua-x.x`, where x.x is
+The release is a zip. Unzipped, it is a folder `joshua-<version>`, where `<version>` is
 the release version, with these parts:
 
 - `READ-ME-FIRST.txt`, a short list of these parts
@@ -67,7 +67,7 @@ The `joshua` folder holds:
 - `JSPI`, the small program the installer sends to the Pi to receive them
 - `install.bas`, `update.bas` and `uninstall.bas`
 - `demo.bas`, a demo of the voices (see "Demo")
-- `joshua-pi-x.x.zip`, the package for the Pi
+- `joshua-pi-<version>.zip`, the package for the Pi
 - `roms`, an empty folder for your speech ROMs
 - `pico`, an empty folder for more SVOX Pico languages
 - `talkie`, an empty folder for TMS5220 vocabularies: Talkie sketch files
@@ -81,7 +81,7 @@ To install:
 1. Put any speech ROMs, Pico languages and Talkie files in the `joshua`
    folder's `roms`, `pico` and `talkie` folders (see "Speech ROMs"). You can
    skip this and add them later.
-2. Copy the `joshua` folder, not the `joshua-x.x` folder around it, onto the
+2. Copy the `joshua` folder, not the `joshua-<version>` folder around it, onto the
    Next's SD card, for example to `C:/joshua`. Any drive and folder will do.
    Keep the names and the folder layout inside it as they are. `docs` and
    `dev` stay on the PC. Over the serial link the installer needs about 2 MB
@@ -98,8 +98,8 @@ To install:
 
    ```
    Joshua install
-   OK x.x
-   Joshua x.x installed
+   OK <version>
+   Joshua <version> installed
    ROMs: cts256a al2 012 currah
    Pico: en-GB
    Talkie: acorn ti99
