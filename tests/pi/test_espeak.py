@@ -183,6 +183,29 @@ def test_variant_starting_with_digit_refused(tmp_path):
     assert Client(d.sock).req(VOICE, b"en+3x")[0] == INVALID
 
 
+def test_language_code_selects_its_voice(tmp_path):
+    # en-gb, fr-fr and es-mx are language codes of a voice, not voice file names.
+    for code, same in ((b"en-gb", b"en"), (b"fr-fr", b"fr"), (b"es-mx", b"es-419")):
+        got = first_pcm(tmp_path, code.decode(), PANGRAM, code)
+        assert len(got) > 44100, code
+        assert got == first_pcm(tmp_path, same.decode(), PANGRAM, same), code
+
+
+def test_languages_change_output(tmp_path):
+    en = first_pcm(tmp_path, "en", PANGRAM, b"en")
+    for code in (b"fr", b"de", b"es", b"it"):
+        got = first_pcm(tmp_path, code.decode(), PANGRAM, code)
+        assert len(got) > 44100 and got != en, code
+
+
+def test_every_listed_language_speaks(d):
+    # Every code LIST gives: a code VOICE takes but eSpeak cannot load plays nothing.
+    c = Client(d.sock)
+    voices, _ = list_all(c, 0)
+    silent = [v for v in voices if not pcm(d, c, b"1", v.encode())]
+    assert not silent, silent
+
+
 def test_klatt_changes_output(tmp_path):
     plain = first_pcm(tmp_path, "a", PANGRAM, b"en")
     k = first_pcm(tmp_path, "b", PANGRAM, b"en+klatt")
