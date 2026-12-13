@@ -937,6 +937,12 @@ answer stays the same until the next `speech_error` call.
 | A failed exchange while UP with no request awaiting its reply | `SP_CMD_LINK` |
 | An open attempt: no Pi, no HELLO, NODAEMON, a failed exchange during the open, another protocol version | `SP_CMD_LINK` |
 
+TIMEOUT, BADFRAME or NODAEMON against a setting's command is a failed
+exchange, not a refusal: the Pi did not turn the setting down, and the
+library sends it again after the reopen (see "What the library does on
+failures"). Only another
+status against that command means the Pi refused it.
+
 `SP_CMD_LINK` also comes back when the last `speech_error` returned 0, and
 when there has been no `speech_error` call since `speech_start` or
 `speech_attach`. A status `speech_wait` returned is returned again by the

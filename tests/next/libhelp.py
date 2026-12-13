@@ -261,7 +261,13 @@ class PiModel:
     twice (twice), send its first half only (cut_short), send an OK reply with no payload
     (empty_ok), drop its last payload byte (unterminated), or answer with a well-formed LIST
     reply to index 0 of kind 0 (stale_list).
+    late_once: cmd -> ms the daemon takes over the next request of that cmd. Under the link's
+    wait (LINK_FAST_MS; LINK_SLOW_MS for SPEAK, PHONEME and PIECE) the reply comes that late;
+    from it on, the link answers NODAEMON at its wait and exits, as `joshua link` does.
     """
+
+    LINK_FAST_MS = 150
+    LINK_SLOW_MS = 800
 
     def __init__(self, m, present=True, daemon=True, proto=2):
         self.m = m
@@ -287,6 +293,7 @@ class PiModel:
         self.status_fn = None
         self.finish_after_ms = None
         self.fault_once = None
+        self.late_once = {}
         self.link = False
         self.lists = {}             # LIST kind -> names
         self.list_status = OK
@@ -347,6 +354,16 @@ class PiModel:
             self.drop_once.discard(req.cmd)
             return
         reply = self._answer(req)
+        late = self.late_once.pop(req.cmd, None)
+        if late is not None:
+            jobs = (P["JP_CMD_SPEAK"], P["JP_CMD_PHONEME"], P["JP_CMD_PIECE"])
+            wait = self.LINK_SLOW_MS if req.cmd in jobs else self.LINK_FAST_MS
+            if late < wait:
+                self.m.uart.feed(reply, after_ms=late)
+            else:
+                self.m.uart.feed(rep(req.cmd, req.seq, P["JP_ST_NODAEMON"]), after_ms=wait)
+                self.kill()
+            return
         if req.cmd == P["JP_CMD_LIST"]:
             self._nlist += 1
             if self.list_fault_once:
